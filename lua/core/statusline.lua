@@ -26,11 +26,15 @@ local MODES = {
 local SPINNER = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
 
 ---@param s string
-local function esc(s) return (s:gsub("%%", "%%%%")) end
+local function esc(s)
+  return (s:gsub("%%", "%%%%"))
+end
 
 ---@param group string
 ---@param text string
-local function hl(group, text) return "%#" .. group .. "#" .. esc(text) end
+local function hl(group, text)
+  return "%#" .. group .. "#" .. esc(text)
+end
 
 -- LSP progress: work in flight per client, and a spinner frame -----------
 
@@ -42,7 +46,9 @@ local timer ---@type uv.uv_timer_t?
 local function any_busy()
   local now = vim.uv.now()
   for key, work in pairs(busy) do
-    if now - work.at > 60000 then busy[key] = nil end -- server never sent "end"
+    if now - work.at > 60000 then
+      busy[key] = nil
+    end -- server never sent "end"
   end
   return next(busy) ~= nil
 end
@@ -57,11 +63,15 @@ local function tick()
 end
 
 local function lsp_status()
-  if not any_busy() then return "" end
+  if not any_busy() then
+    return ""
+  end
   local names = {}
   for _, work in pairs(busy) do
     local client = vim.lsp.get_client_by_id(work.client)
-    if client then names[client.name] = true end
+    if client then
+      names[client.name] = true
+    end
   end
   return table.concat(vim.tbl_keys(names), " ") .. " " .. SPINNER[frame]
 end
@@ -70,14 +80,20 @@ end
 
 local function mode()
   local m = MODES[vim.api.nvim_get_mode().mode:sub(1, 1)]
-  if not m then return "" end -- Normal (and operator-pending): nothing
+  if not m then
+    return ""
+  end -- Normal (and operator-pending): nothing
   return hl("StlMode" .. m[2], " " .. m[1] .. " ") .. hl("StatusLine", "  ")
 end
 
 local function search()
-  if vim.v.hlsearch == 0 then return "" end
+  if vim.v.hlsearch == 0 then
+    return ""
+  end
   local ok, s = pcall(vim.fn.searchcount, { maxcount = 999, timeout = 20 })
-  if not ok or not s.total or s.total == 0 then return "" end
+  if not ok or not s.total or s.total == 0 then
+    return ""
+  end
   local total = s.incomplete == 2 and ">" .. s.maxcount or tostring(s.total)
   return s.current .. "/" .. total
 end
@@ -86,8 +102,12 @@ local function diagnostics()
   local counts = vim.diagnostic.count(0)
   local S = vim.diagnostic.severity
   local out = {}
-  if (counts[S.ERROR] or 0) > 0 then table.insert(out, hl("StlError", "● " .. counts[S.ERROR])) end
-  if (counts[S.WARN] or 0) > 0 then table.insert(out, hl("StlWarn", "● " .. counts[S.WARN])) end
+  if (counts[S.ERROR] or 0) > 0 then
+    table.insert(out, hl("StlError", "● " .. counts[S.ERROR]))
+  end
+  if (counts[S.WARN] or 0) > 0 then
+    table.insert(out, hl("StlWarn", "● " .. counts[S.WARN]))
+  end
   return table.concat(out, hl("StatusLine", "  "))
 end
 
@@ -105,7 +125,9 @@ function M.render()
     diagnostics(),
     "%#StatusLine#%l:%v", -- line:screen column; raw items, not escaped text
   } do
-    if piece:gsub("%%#%w+#", "") ~= "" then table.insert(right, piece) end
+    if piece:gsub("%%#%w+#", "") ~= "" then
+      table.insert(right, piece)
+    end
   end
   return " " .. mode() .. "%=" .. table.concat(right, hl("StatusLine", "   ")) .. " "
 end
@@ -115,7 +137,9 @@ end
 local function set_highlights()
   local P = require "core.palette"
   local c = P.colors
-  if not c.bg then return end
+  if not c.bg then
+    return
+  end
   local fg_of = function(name, fallback)
     return vim.api.nvim_get_hl(0, { name = name, link = false }).fg or fallback
   end
@@ -139,20 +163,30 @@ end
 
 function M.setup()
   local group = vim.api.nvim_create_augroup("core_statusline", { clear = true })
-  local redraw = function() vim.cmd "redrawstatus" end
+  -- Scheduled, not immediate: plugins briefly switch modes (snacks runs
+  -- `:normal` in its preview while you type in a picker). Redrawing during
+  -- that blip clamps the input cursor back one character, so typed text
+  -- lands before the first letter.
+  local redraw = vim.schedule_wrap(function()
+    vim.cmd "redrawstatus"
+  end)
 
   vim.api.nvim_create_autocmd("LspProgress", {
     group = group,
     callback = function(ev)
       local value = ev.data.params.value
-      if type(value) ~= "table" then return end
+      if type(value) ~= "table" then
+        return
+      end
       local key = ev.data.client_id .. ":" .. tostring(ev.data.params.token)
       if value.kind == "end" then
         busy[key] = nil
       else
         busy[key] = { client = ev.data.client_id, at = vim.uv.now() }
         timer = timer or vim.uv.new_timer()
-        if timer and not timer:is_active() then timer:start(0, 100, vim.schedule_wrap(tick)) end
+        if timer and not timer:is_active() then
+          timer:start(0, 100, vim.schedule_wrap(tick))
+        end
       end
       redraw()
     end,
@@ -162,7 +196,9 @@ function M.setup()
     group = group,
     callback = function(ev)
       for key, work in pairs(busy) do
-        if work.client == ev.data.client_id then busy[key] = nil end
+        if work.client == ev.data.client_d then
+          busy[key] = nil
+        end
       end
     end,
   })

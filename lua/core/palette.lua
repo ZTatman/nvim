@@ -89,6 +89,8 @@ local function apply()
   hl("PmenuExtraSel", { fg = c.muted, bg = c.raised })
   hl("PmenuMatch", { fg = c.accent, bg = c.card, bold = true })
   hl("PmenuMatchSel", { fg = c.accent, bg = c.raised, bold = true })
+  -- Same match style in every picker (files, grep, palette, explorer search)
+  hl("SnacksPickerMatch", { fg = c.accent, bold = true })
   hl("PmenuSbar", { bg = c.card })
   hl("PmenuThumb", { bg = c.raised })
 
@@ -102,6 +104,16 @@ local function apply()
   hl("UiMuted", { fg = c.muted })
   hl("UiAccent", { fg = c.accent, bold = true })
   hl("UiKeycap", { fg = c.fg, bg = c.raised, bold = true })
+
+  -- Icons: decorative icons are all one quiet grey (file types, folders,
+  -- dashboard, which-key). Colour stays only where it means something:
+  -- git status, diagnostics, notification levels. Delete this block to get
+  -- per-filetype colours back.
+  for _, color in ipairs { "Azure", "Blue", "Cyan", "Green", "Grey", "Orange", "Purple", "Red", "Yellow" } do
+    hl("MiniIcons" .. color, { fg = c.muted })
+  end
+  hl("WhichKeyIcon", { fg = c.muted })
+  hl("SnacksDashboardIcon", { fg = c.muted })
 
   vim.api.nvim_exec_autocmds("User", { pattern = "PaletteChanged", modeline = false })
 end

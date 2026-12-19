@@ -59,7 +59,7 @@ init.lua
   ▼ 4  core.keymaps (last, so these win)
 ```
 
-**Where does a keymap live?** A plugin's keymaps live in that plugin's file. LSP keymaps live in `lsp/init.lua`. Everything else is in `core/keymaps.lua`. If you're lost, press `<leader>fk` to search every keymap, or press Space and wait for which-key.
+**Where does a keymap live?** A plugin's keymaps live in that plugin's file. LSP keymaps live in `lsp/init.lua`. Everything else is in `core/keymaps.lua`. If you're lost, press `<leader><leader>` for the command palette (every action with its keys), `<leader>fk` to search every keymap, or press Space and wait for which-key.
 
 ## Common changes
 
@@ -116,6 +116,7 @@ Leader is **Space**.
 
 | Keys | Action |
 |---|---|
+| `<leader><leader>` | Command palette: search every action, see its keys |
 | `<leader>ff` / `fw` / `fb` / `fo` | Find files / grep / buffers / recent |
 | `<leader>fd` | Browse folders, then find inside one |
 | `<leader>fk` | Search all keymaps |

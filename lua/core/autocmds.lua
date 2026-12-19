@@ -48,3 +48,12 @@ autocmd("TermOpen", {
     vim.cmd "startinsert"
   end,
 })
+
+-- No completion menu in picker/prompt inputs: the list itself filters as you type
+autocmd("FileType", {
+  group = group,
+  pattern = { "snacks_picker_input", "snacks_input" },
+  callback = function(args)
+    vim.bo[args.buf].autocomplete = false
+  end,
+})
