@@ -7,12 +7,12 @@ local options = {
     typescriptreact = { "prettier" },
     css = { "prettier" },
     html = { "prettier" },
+    c = { "clang_format" },
+    cpp = { "clang_format" },
     json = { "prettier" },
     yaml = { "prettier" },
     markdown = { "prettier" },
     python = { "black" },
-    go = { "gofmt", "goimports" },
-    rust = { "rustfmt" },
   },
 
   format_on_save = {

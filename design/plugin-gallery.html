@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neovim UI gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+
+<style>
+:root{--bg:#0f1115;--card:#171a21;--line:#262b36;--ink:#e6e8ee;--dim:#9aa3b2;--acc:#7fd4a0;--warn:#e7b96a;--bad:#e47a7a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+a{color:inherit}
+header{padding:48px 24px 24px;max-width:1300px;margin:auto}
+h1{font:700 46px/1.05 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;margin:0 0 12px}
+header p{color:var(--dim);max-width:70ch;margin:0}
+nav{position:sticky;top:0;z-index:5;background:#0f1115ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav div{max-width:1300px;margin:auto;display:flex;gap:6px;overflow-x:auto;padding:10px 24px}
+nav a{flex:none;text-decoration:none;font-size:14px;padding:6px 12px;border-radius:99px;background:var(--card);color:var(--dim)}
+nav a:hover{color:var(--ink)}
+main{max-width:1300px;margin:auto;padding:0 24px 80px}
+section{padding-top:40px;scroll-margin-top:56px}
+h2{font:700 30px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;margin:0 0 6px}
+.now{color:var(--dim);margin:0 0 6px}
+.pick{background:#1b2a22;border-left:3px solid var(--acc);padding:10px 14px;border-radius:6px;margin:10px 0 18px;max-width:95ch}
+.pick b{color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.media{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#0a0c10;aspect-ratio:16/10}
+.media>*{flex:none;width:100%;height:100%;object-fit:contain;scroll-snap-align:start;cursor:zoom-in}
+.noimg{display:grid;place-items:center;color:var(--dim);font-size:14px}
+.body{padding:12px 14px 14px}
+.body h3{margin:0;font:600 17px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.body h3 a{text-decoration:none}.body h3 a:hover{text-decoration:underline}
+.stars{color:var(--dim);font-size:13px;font-weight:400}
+.body p{margin:6px 0 0;color:#c7ccd6;font-size:15px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;margin-top:8px;margin-right:4px;background:#232836;color:var(--dim)}
+.tag.have{background:#1d3327;color:var(--acc)}.tag.free{background:#1d3327;color:var(--acc)}.tag.plus{background:#33301d;color:var(--warn)}.tag.dead{background:#3a1f1f;color:var(--bad)}
+.count{font-size:12px;color:var(--dim);padding:4px 14px 0}
+#zoom{position:fixed;inset:0;background:#000d;display:none;place-items:center;z-index:10;cursor:zoom-out}
+#zoom img,#zoom video{max-width:96vw;max-height:94vh}
+@media (prefers-reduced-motion:reduce){video{display:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Neovim UI, area by area</h1>
+<p>Screenshots and demos from the plugins and configs people praise most, grouped by part of the editor. Each section starts with what your config uses now and ends with my pick for your lean, built-in-first setup. Green tags cost no new plugin, yellow adds one. Click any image to enlarge, and scroll sideways inside a card for more shots.</p>
+</header>
+<nav><div id="nav"></div></nav>
+<main id="main"></main>
+<div id="zoom"></div>
+<script>
+{
+const ua = id => "https://github.com/user-attachments/assets/" + id;
+const ui = p => "https://user-images.githubusercontent.com/" + p;
+const raw = (repo, path) => "https://raw.githubusercontent.com/" + repo + "/HEAD/" + path;
+const gh = (repo, path) => "https://github.com/" + repo + "/raw/" + path;
+
+const S = [
+{id:"breadcrumbs", t:"Breadcrumbs and winbar", now:"You have nothing here: no winbar, and the file name only shows in the tabline and statusline.",
+ pick:"<b>dropbar.nvim</b> is the one people rave about: IDE-style breadcrumbs (folder › file › class › function) that you can click or open as dropdown menus. If you want almost nothing, <b>incline.nvim</b> puts a small floating file label in the top-right corner of each window instead.",
+ items:[
+ ["Bekaboo/dropbar.nvim","1.6k","Clickable, LSP and treesitter breadcrumbs in the winbar, with dropdown menus to jump between symbols and files. Closest thing to VS Code's breadcrumbs.",["plus"],["https://github.com/Bekaboo/dropbar.nvim/assets/76579810/25282bf2-c90d-496b-9c37-0cbb6938ff5f","https://github.com/Bekaboo/dropbar.nvim/assets/76579810/6126ceb1-0ad9-468b-89b9-457ce4110999","https://github.com/Bekaboo/dropbar.nvim/assets/76579810/c3b03e7f-d6f7-4c60-9c0d-da038529e1c7"]],
+ ["b0o/incline.nvim","1k","A floating label per window (icon, file name, modified dot, diagnostics). folke and craftzdog use it in place of a tabline or winbar.",["plus"],[ui("21299126/167235114-d562ea45-155c-4d82-aaf1-95abb56398b7.png"),"https://github.com/b0o/incline.nvim/assets/21299126/f8c2c7d5-e14f-465d-a308-c5128c8ed4eb","https://github.com/b0o/incline.nvim/assets/21299126/3fc2560a-927e-4bc2-88cc-0fb68561a2ca"]],
+ ["SmiteshP/nvim-navic","1.7k","Only the symbol path (class › method) as text you place in your own winbar or statusline. Lower level than dropbar.",["plus"],[ui("43147494/173186210-c8d689ad-1f8a-43cf-8125-127c7bd5be35.gif")]],
+ ["utilyre/barbecue.nvim","887","The VS Code-style winbar many older screenshots show. Archived now; dropbar replaced it.",["dead"],[ui("37078297/215765075-bc89050e-ad74-481a-9344-06ca997bf290.mp4")]],
+ ]},
+{id:"tree", t:"File tree and file explorer", now:"You have snacks.explorer on <code>&lt;C-b&gt;</code>, which is a tree built on the snacks picker.",
+ pick:"Keep snacks.explorer, and add <b>mini.files</b>: you already install mini.nvim, so it costs nothing. It opens floating Miller columns where you rename, move and create files by editing text. If you want a classic, highly styled sidebar, <b>neo-tree</b> has the most polished screenshots.",
+ items:[
+ ["folke/snacks.nvim","yours","snacks.explorer: a sidebar tree with git status and diagnostics, plus picker-style fuzzy filtering.",["have"],[ua("e09d25f8-8559-441c-a0f7-576d2aa57097")]],
+ ["nvim-mini/mini.nvim","mini.files","Floating Miller columns (like macOS Finder's column view). Edit the listing like text to rename, move or delete, then save to apply.",["free"],["https://github.com/nvim-mini/assets/raw/main/demo/demo-files.mp4"]],
+ ["nvim-neo-tree/neo-tree.nvim","5.7k","The most featureful sidebar: git status, buffers and symbols tabs, file details columns, right-aligned icons.",["plus"],[gh("nvim-neo-tree/resources","main/images/Neo-tree-with-right-aligned-symbols.png"),gh("nvim-neo-tree/resources","main/images/Neo-tree-git_status.png"),gh("nvim-neo-tree/resources","main/images/Neo-tree-source-selector.png")]],
+ ["stevearc/oil.nvim","7.1k","No tree at all: a directory opens as a normal buffer you edit. Very popular with minimalists.",["plus"],[ui("506791/209727111-6b4a11f4-634a-4efa-9461-80e9717cea94.mp4")]],
+ ["nvim-tree/nvim-tree.lua","8.7k","The classic sidebar tree. Plainer than neo-tree but very stable.",["plus"],[ui("1505378/232662694-8dc494e0-24da-497a-8541-29344293378c.png"),ui("1505378/232662698-2f321315-c67a-486b-85d8-8c391de52392.png")]],
+ ["mikavilpas/yazi.nvim","1.9k","Opens the yazi terminal file manager in a float, with image previews.",["plus"],["https://github.com/mikavilpas/yazi.nvim/assets/300791/c7ff98ee-54d6-4ad0-9318-903e4b674f84"]],
+ ]},
+{id:"statusline", t:"Statusline", now:"You have mini.statusline with default sections, as one global statusline (<code>laststatus=3</code>).",
+ pick:"Stay on <b>mini.statusline</b> and give it custom content: a coloured mode block, file name, diagnostics and git branch, with its background set to the editor background so it blends in. No new plugin. Choose <b>lualine</b> only if you want the bubble or powerline look.",
+ items:[
+ ["nvim-mini/mini.nvim","mini.statusline","Yours. Mode, git, diagnostics, file info, location, and fully replaceable sections through <code>content.active</code>.",["have"],["https://github.com/nvim-mini/assets/raw/main/demo/demo-statusline.mp4"]],
+ ["nvim-lualine/lualine.nvim","8.2k","The most used statusline. Its bubble and slanted separators are behind many of the screenshots people share.",["plus"],[ui("41551030/108650373-bb025580-74bf-11eb-8682-2c09321dd18e.png"),ui("41551030/108650377-bd64af80-74bf-11eb-9c55-fbfc51b39fe8.png"),ui("41551030/108650381-bfc70980-74bf-11eb-9245-85c48f0f154a.png"),ui("13149513/113875129-4453ba00-97d8-11eb-8f21-94a9ef565db3.png")]],
+ ["sschleemilch/slimline.nvim","138","A slim, modern statusline with several clean styles. Small but very good looking.",["plus"],[raw("sschleemilch/slimline.nvim","doc/screenshots/s1.png"),raw("sschleemilch/slimline.nvim","doc/screenshots/s30.png"),raw("sschleemilch/slimline.nvim","doc/screenshots/s5.png"),raw("sschleemilch/slimline.nvim","doc/screenshots/s17.png")]],
+ ["rebelot/heirline.nvim","1.3k","A framework for building your own statusline, winbar and tabline. AstroNvim uses it. Total control, more code.",["plus"],[gh("rebelot/heirline.nvim","master/heirline.png"),ui("36300441/187208978-3054fea6-0e3a-432c-a1fc-b4a29da36a7c.png")]],
+ ["windwp/windline.nvim","540","Animated statuslines with bubble and VS Code presets.",["plus"],["https://github.com/windwp/windline.nvim/wiki/screenshot/demo_bubble.png","https://github.com/windwp/windline.nvim/wiki/screenshot/demo_bubble2.png","https://raw.githubusercontent.com/wiki/windwp/windline.nvim/screenshot/vscode.png"]],
+ ]},
+{id:"buffers", t:"Buffers and tabline", now:"You have mini.tabline, which lists every open buffer across the top, and <code>&lt;Tab&gt;</code> / <code>&lt;S-Tab&gt;</code> to cycle them.",
+ pick:"Many of the cleanest setups drop the tabline entirely and switch buffers with a picker or file marks. Try turning mini.tabline off and use <b>incline</b> for the file name. If you want tabs that look like an IDE, <b>bufferline.nvim</b> is the most popular.",
+ items:[
+ ["nvim-mini/mini.nvim","mini.tabline","Yours. Simple and fast, without much styling.",["have"],["https://github.com/nvim-mini/assets/raw/main/demo/demo-tabline.mp4"]],
+ ["akinsho/bufferline.nvim","4.4k","IDE-style tabs with icons, diagnostics, slanted separators and an offset for the file tree. LazyVim's default. Few commits since early 2025.",["plus"],[ui("22454918/111992989-fec39b80-8b0d-11eb-851b-010641196a04.png"),ui("22454918/220115787-0ba2264f-1cf5-4f18-a322-7c7cfa3d8f42.png"),ui("22454918/111992693-9c6a9b00-8b0d-11eb-8c39-19db58583061.gif")]],
+ ["romgrk/barbar.nvim","2.7k","Tabs you can reorder, pin and jump to by letter, with animations.",["plus"],[raw("romgrk/barbar.nvim","static/demo.gif"),raw("romgrk/barbar.nvim","static/pinned.png")]],
+ ["nanozuki/tabby.nvim","775","A real tab-page line (tabs with their windows), not a buffer list.",["plus"],["https://raw.githubusercontent.com/wiki/nanozuki/tabby.nvim/assets/banner.png","https://raw.githubusercontent.com/wiki/nanozuki/tabby.nvim/assets/active_tab_with_wins.png"]],
+ ["leath-dub/snipe.nvim","402","No tabline: a small popup menu of buffers you pick with one key.",["plus"],[ua("a0804e7f-5a04-4e5c-9274-e5eab7a36dc7"),ua("48757fd7-dcd1-42c8-8385-02b43bcd0bdc")]],
+ ["cbochs/grapple.nvim","718","Tag the 3 to 5 files you are working on and jump to them by number. Harpoon does the same and is more famous.",["plus"],["https://github.com/cbochs/grapple.nvim/assets/2467016/61cca5ae-26af-411f-904f-3eb7735a50c4","https://github.com/cbochs/grapple.nvim/assets/2467016/1b350ddf-78f2-4457-899b-5b3cdeade01e"]],
+ ]},
+{id:"diagnostics", t:"Diagnostics and LSP UI", now:"You use built-in virtual text with a ● prefix, Nerd Font signs, and a float after <code>]d</code>.",
+ pick:"<b>tiny-inline-diagnostic.nvim</b> is the most loved look right now: rounded pill messages at the end of the line, shown in full only for the line you are on. Built in, <code>virtual_lines = { current_line = true }</code> gets a similar result with no plugin. Add <b>tiny-code-action</b> if you want code actions to show a diff preview.",
+ items:[
+ ["rachartier/tiny-inline-diagnostic.nvim","1.8k","Pill-shaped inline diagnostics with arrows, wrapping and multi-line support. Replaces virtual text.",["plus"],[ua("0e990581-8daa-4651-a54d-aca222caf6a5"),ua("19da9737-7335-4a53-b364-ac5c12c663b2"),ua("38460aab-bb4d-4766-9cc6-4315315964c0")]],
+ ["folke/trouble.nvim","7k","A styled list of diagnostics, references and symbols with tree grouping and preview.",["plus"],["https://github.com/folke/trouble.nvim/assets/292349/481bc1f7-cb93-432d-8ab6-f54044334b96"]],
+ ["rachartier/tiny-code-action.nvim","508","Code actions in a picker with a diff preview of each fix.",["plus"],[ua("d6906aef-0ef3-45d3-9a54-1249a9ea2d51"),ua("d4797ffc-b85c-44de-a52e-cb85879b9f88")]],
+ ["aznhe21/actions-preview.nvim","520","The same idea: preview a code action's changes before applying it.",["plus"],["https://github.com/aznhe21/actions-preview.nvim/assets/2226696/edf18d6b-fb3c-4cb9-9c46-ce689278dc75"]],
+ ["Wansmer/symbol-usage.nvim","510","\"3 references\" counts beside functions, like VS Code's CodeLens.",["plus"],["https://github.com/Wansmer/symbol-usage.nvim/assets/46977173/c13fb043-7cd1-47e3-8f20-8853a44c7067","https://github.com/Wansmer/symbol-usage.nvim/assets/46977173/d5aeefdb-6147-48a5-9a70-fdfead151635"]],
+ ]},
+{id:"completion", t:"Completion menu", now:"You use the built-in popup menu (<code>autocomplete</code>, <code>vim.lsp.completion</code>) with a rounded <code>pumborder</code> and mini.icons kinds.",
+ pick:"The built-in menu has few styling options: no syntax-coloured labels and limited docs-window styling. If the menu is what bothers you, <b>blink.cmp</b> is what most good-looking configs use, and <b>colorful-menu</b> on top gives labels real syntax colours. It replaces your <code>lsp/completion.lua</code>, so it is one plugin, not two systems.",
+ items:[
+ ["saghen/blink.cmp","6.7k","Fast completion with a fully stylable menu, docs window, signature help and ghost text. The current favourite.",["plus"],[ua("bd1e25dd-48b0-4d33-90f4-1468d822f2be")]],
+ ["xzbdmw/colorful-menu.nvim","499","Treesitter-highlighted completion labels, so items look like real code. Works with blink.cmp or nvim-cmp, not the built-in menu.",["plus"],[ua("5c26d88e-d37c-46aa-a8fd-22e44aa16c05"),ua("4dc7e943-3552-4a75-933d-10bf553d258c"),ua("1b309b78-e75d-404d-ab23-e19f7b8f0e4e")]],
+ ["onsails/lspkind.nvim","1.7k","VS Code-like kind icons. mini.icons already does this for you.",["have"],[gh("onsails/lspkind-nvim","images/images/screenshot.png")]],
+ ["nvim-mini/mini.nvim","mini.completion","mini's own two-stage completion with info and signature windows.",["free"],["https://github.com/nvim-mini/assets/raw/main/demo/demo-completion.mp4"]],
+ ]},
+{id:"messages", t:"Messages, cmdline and notifications", now:"You have the built-in ui2 message area with <code>cmdheight=0</code>, plus snacks.notifier in its minimal style and snacks.input.",
+ pick:"This is already modern. Two cheap upgrades: set snacks.notifier's <code>style</code> to <code>\"fancy\"</code> or <code>\"compact\"</code> for the bordered look, and add the snacks LSP-progress recipe for a spinner while servers load. <b>noice.nvim</b> is the famous centred-cmdline look, but it overlaps with ui2, so I would skip it.",
+ items:[
+ ["folke/snacks.nvim","notifier","Yours. The fancy, compact and minimal styles side by side.",["have"],[ua("b89eb279-08fb-40b2-9330-9a77014b9389"),ua("0dc449f4-b275-49e4-a25f-f58efcba3079"),ua("a81b411c-150a-43ec-8def-87270c6f8dde")]],
+ ["folke/snacks.nvim","input","Yours. A floating prompt for rename and other inputs.",["have"],[ua("f7579302-bea1-4f1c-8b3b-723c3f4ca04b")]],
+ ["folke/noice.nvim","5.8k","A floating command line in the middle of the screen, popup search and routed messages. Overlaps with ui2.",["plus"],[ui("292349/193263220-791847b2-516c-4f23-9802-31dd6bec5f6a.png")]],
+ ["j-hui/fidget.nvim","2.6k","A subtle LSP progress spinner in the corner.",["plus"],[gh("j-hui/fidget.nvim","media/gifs/fidget-demo-rust-analyzer.gif")]],
+ ["rcarriga/nvim-notify","3.6k","Animated notification toasts.",["plus"],[ui("24252670/130856848-e8289850-028f-4f49-82f1-5ea1b8912f5e.gif"),ui("24252670/141534868-fdcc9d03-9f7b-47fd-acfc-5a20b98e4e0a.png")]],
+ ["nvim-mini/mini.nvim","mini.notify","mini's version, including LSP progress.",["free"],["https://github.com/nvim-mini/assets/raw/main/demo/demo-notify.mp4"]],
+ ]},
+{id:"picker", t:"Pickers", now:"You have snacks.picker in its default layout.",
+ pick:"Try snacks.picker's other layout presets (<code>\"ivy\"</code>, <code>\"vscode\"</code>, <code>\"telescope\"</code>, <code>\"dropdown\"</code>) with one <code>layout = { preset = ... }</code> line. It changes the whole feel for free.",
+ items:[
+ ["folke/snacks.nvim","picker","Yours. Its layouts, from full screen to small dropdown.",["have"],[ua("b454fc3c-6613-4aa4-9296-f57a8b02bf6d"),ua("3203aec4-7d75-4bca-b3d5-18d931277e4e"),ua("291dcf63-0c1d-4e9a-97cb-dd5503660e6f"),ua("1aba5737-a650-4a00-94f8-033b7d8d21ba"),ua("976e0ed8-eb80-43e1-93ac-4683136c0a3c")]],
+ ["ibhagwan/fzf-lua","4.5k","A picker built on fzf: very fast, a different look.",["plus"],["https://raw.githubusercontent.com/wiki/ibhagwan/fzf-lua/demo.gif"]],
+ ["nvim-mini/mini.nvim","mini.pick","mini's minimal picker.",["free"],["https://github.com/nvim-mini/assets/raw/main/demo/demo-pick.mp4"]],
+ ]},
+{id:"windows", t:"Windows and splits", now:"You have plain splits with <code>&lt;C-hjkl&gt;</code>, a solid float border, and \"card\" floats one step lighter than the editor.",
+ pick:"Turn on <b>snacks.dim</b> (you already have snacks) to fade code outside the current scope, and either recolour <code>WinSeparator</code> yourself or add <b>colorful-winsep</b> so the active split is outlined. <b>edgy.nvim</b> is for IDE-style fixed side panels, if you ever want them.",
+ items:[
+ ["nvim-zh/colorful-winsep.nvim","718","Colours the border around the active split so you always know where focus is.",["plus"],[ua("f4779ad8-259a-4367-b922-3db154c6ad8e"),ua("f1614390-cf6f-4c9a-9a2e-6c9fd2231a80")]],
+ ["folke/snacks.nvim","dim","Fades everything outside the current scope.",["free"],[ua("c0c5ffda-aaeb-4578-8a18-abee2e443a93")]],
+ ["folke/snacks.nvim","zen","Yours. Centered distraction-free mode.",["have"],[ua("77c607ec-c354-4e17-bcd1-fdcd4b4c0057")]],
+ ["folke/edgy.nvim","1.1k","Pins trees, terminals and outlines to fixed side and bottom panels like an IDE.",["plus"],["https://github.com/folke/edgy.nvim/assets/292349/35e2b30c-4099-4f37-8830-48584529bfd5"]],
+ ["nvim-focus/focus.nvim","813","Resizes splits automatically so the focused one is biggest.",["plus"],["https://i.ibb.co/0tsKww4/focusop.gif"]],
+ ["levouh/tint.nvim","349","Dims inactive windows. Archived; snacks.dim and a darker NormalNC cover it.",["dead"],[ui("31262046/188533069-966c663b-5be7-49ce-b389-60bb3b10c572.gif")]],
+ ]},
+{id:"gutter", t:"Gutter, folds, indent guides and motion", now:"You have the number column, gitsigns bars, Nerd Font diagnostic signs, treesitter folds and snacks.indent.",
+ pick:"Enable <b>snacks.statuscolumn</b> (free): it merges signs, git bars and fold markers into a neat column. Enable the scope animation in snacks.indent. For prettier closed folds, <b>nvim-ufo</b> is the usual answer. <b>smear-cursor</b> adds a cursor trail; it's for fun, but people love it.",
+ items:[
+ ["folke/snacks.nvim","indent","Yours. Indent guides with an animated current-scope line.",["have"],[ua("56a99495-05ab-488e-9619-574cb7ff2b7d")]],
+ ["luukvbaal/statuscol.nvim","613","A fully custom status column: clickable fold, sign and number segments.",["plus"],[ui("31730729/230627808-de0b1e97-116d-4016-b4ba-cb709dfcd980.png")]],
+ ["kevinhwang91/nvim-ufo","3k","VS Code-like folds: closed folds show the line count and keep their highlighting.",["plus"],[ui("17562139/174121926-e90a962d-9fc9-428a-bd53-274ed392c68d.png")]],
+ ["sphamba/smear-cursor.nvim","2.1k","Animates the cursor with a smear as it jumps, so you never lose it.",["plus"],[ua("8d4ea0e6-6764-48ce-a182-7f1a63ffd762"),ua("4ce13647-62fa-4f11-9d05-83c5b1ab4c7c")]],
+ ["shellRaining/hlchunk.nvim","923","Highlights the current code block with a bracket-like line.",["plus"],["https://raw.githubusercontent.com/shellRaining/img/main/2305/01_intro.png","https://raw.githubusercontent.com/shellRaining/img/main/2406/hlchunk_v121.gif"]],
+ ["lewis6991/satellite.nvim","753","A scrollbar with marks for search hits, diagnostics and git changes.",["plus"],[ui("7904185/167670068-8660fe2e-eb5a-45df-912d-479eb43e0239.png")]],
+ ["HiPhish/rainbow-delimiters.nvim","905","Colours matching brackets by depth.",["plus"],["https://github.com/HiPhish/rainbow-delimiters.nvim/assets/4954650/514ed2a2-68a4-427e-aef6-7ac3a02a2ba0"]],
+ ["rasulomaroff/reactive.nvim","249","Changes the cursor-line colour by mode (insert, visual...). modes.nvim did this but is archived.",["plus"],["https://github.com/rasulomaroff/reactive.nvim/assets/80093436/1cb68ae0-477f-48c0-9c56-c188a855ee56"]],
+ ]},
+{id:"dashboard", t:"Start screen", now:"You have snacks.dashboard with the default header and a key list.",
+ pick:"Copy one of snacks.dashboard's example layouts below: a custom ASCII header, recent files and projects, plus a terminal section (for example a git status or a colour script). That is the biggest first-impression upgrade for no new plugin.",
+ items:[
+ ["folke/snacks.nvim","dashboard","Example dashboards from the snacks docs, all of them doable with what you have.",["have"],[ua("bbf4d2cd-6fc5-4122-a462-0ca59ba89545"),ua("e498ef8f-83ce-4917-a720-8cb31d98ecec"),ua("772e84fe-b220-4841-bbe9-6e28780dc30a"),ua("823f702d-e5d0-449a-afd2-684e1fb97622"),ua("e98997b6-07d3-4162-bc06-2768b78fe353"),ua("747d7386-ef05-487f-9550-3e5ef94869fc"),ua("2fb17ecc-8bc0-48d3-a023-aa8dfc70247e"),ua("561eff8c-ddf0-4de9-8485-e6be18a19c0b")]],
+ ["nvimdev/dashboard-nvim","2.9k","The hyper and doom styles.",["plus"],[ui("41671631/215015845-b13343c4-427e-45d6-9f92-267ab909eff1.png"),ui("41671631/214518543-d7d6afbf-f405-4a6f-a505-568c5a101e92.png")]],
+ ["goolord/alpha-nvim","2.4k","The older classic start screen.",["plus"],[ui("24906808/133367667-0f73e9e1-ea75-46d1-8e1b-ff0ecfeafeb1.png"),ui("24906808/132604236-4f20adc4-706c-49b4-b473-ebfd6a7f0784.png")]],
+ ]},
+{id:"extras", t:"Code and markdown extras", now:"You have LSP colour swatches, which-key in the helix preset, and live-preview for HTML and Markdown in the browser.",
+ pick:"<b>render-markdown.nvim</b> makes Markdown look rendered inside the buffer. <b>todo-comments</b> colours TODO and FIXME. Both are small and loved.",
+ items:[
+ ["MeanderingProgrammer/render-markdown.nvim","5.3k","Headings, tables, checkboxes and code blocks rendered in the buffer.",["plus"],[ua("40655575-b091-4ab8-b830-38f8004d7746"),ua("7d021918-e89c-4b7d-b33a-869390f9a826")]],
+ ["OXY2DEV/markview.nvim","3.7k","An alternative Markdown renderer with a split preview mode.",["plus"],[gh("OXY2DEV/markview.nvim","images/v27/markview.nvim-splitview.png"),gh("OXY2DEV/markview.nvim","images/v27/markview.nvim-hybrid_mode.png")]],
+ ["folke/todo-comments.nvim","4.2k","Highlights TODO, FIX, HACK and NOTE comments and lists them in a picker.",["plus"],[ui("292349/118135272-ad21e980-b3b7-11eb-881c-e45a4a3d6192.png")]],
+ ["folke/which-key.nvim","yours","Its presets: classic, modern and helix (yours).",["have"],[ua("89277334-dcdc-4b0f-9fd4-02f27012f589"),ua("f8d71a75-312e-4a42-add8-d153493b2633"),ua("e4400a1d-7e71-4439-b6ff-6cbc40647a6f")]],
+ ["hedyhli/outline.nvim","1k","A sidebar of symbols for the current file.",["plus"],["https://github.com/hedyhli/outline.nvim/assets/50042066/2e0c5f91-a979-4e64-a100-256ad062dce3"]],
+ ]},
+{id:"configs", t:"Whole configs people admire", now:"For the overall picture: complete setups whose screenshots get shared.",
+ pick:"<b>MiniMax</b> (by mini.nvim's author) is the closest to your philosophy: built-ins plus mini. <b>folke/dot</b> shows how the snacks author uses snacks, and <b>craftzdog</b> is the famous transparent, solarized look.",
+ items:[
+ ["nvim-mini/MiniMax","503","A ready-made config built from mini.nvim and built-ins only.",[],["https://github.com/nvim-mini/assets/raw/main/demo/demo-minimax_1.png?raw=true","https://github.com/nvim-mini/assets/raw/main/demo/demo-minimax_2.png?raw=true","https://github.com/nvim-mini/assets/raw/main/demo/demo-minimax_3.png?raw=true","https://github.com/nvim-mini/assets/raw/main/demo/demo-minimax_4.png?raw=true"]],
+ ["folke/dot","1.3k","folke's own dotfiles (tokyonight, snacks, incline, no tabline).",[],[ua("89de8c21-1027-4aa8-8618-f3e1c5c90e1c"),ui("292349/209700826-0b0a6a5e-0000-443c-a7cb-dc1504966b4f.png")]],
+ ["craftzdog/dotfiles-public","7.4k","Takuya's setup: solarized-osaka with a transparent background and incline.",[],[gh("craftzdog/dotfiles","master/images/screenshot-neovim.png")]],
+ ["Hashino/minimal.nvim","176","A vim.pack config for 0.12+ like yours, in featureful, light and minimal variants.",[],[gh("Hashino/minimal.nvim","light/screenshots/featureful.png"),gh("Hashino/minimal.nvim","light/screenshots/minimal.png")]],
+ ["LazyVim/LazyVim","28k","The distro whose look (bufferline, lualine, noice) most screenshots copy.",[],[ui("292349/211285846-0b7bb3bf-0462-4029-b64c-4ee1d037fc1c.png"),ui("292349/213447056-92290767-ea16-430c-8727-ce994c93e9cc.png")]],
+ ["NvChad/NvChad","28.6k","Where you came from. Its base46 themes and statusline are still a reference.",[],["https://nvchad.com/screenshots/onedark.webp","https://nvchad.com/screenshots/rxyhn1.webp","https://nvchad.com/screenshots/radium1.webp"]],
+ ["linkarzu/dotfiles-latest","1.6k","A heavily customised macOS setup with Neovim at its centre.",[],[gh("linkarzu/dotfiles-latest","main/assets/img/imgs/250221-macos-looks-feb25.avif"),gh("linkarzu/dotfiles-latest","main/assets/img/imgs/250813-open-neobean.avif")]],
+ ]},
+{id:"themes", t:"Colorschemes", now:"You use vscode.nvim (dark). Your <code>card_floats</code> autocmd adapts to any theme, and <code>&lt;leader&gt;th</code> previews installed ones.",
+ pick:"The themes in the most admired screenshots: <b>kanagawa</b> (try the dragon variant), <b>rose-pine</b> (moon), <b>tokyonight</b>, <b>catppuccin</b>, <b>everforest</b> and <b>gruvbox-material</b>. For a quiet, low-contrast look: <b>vague</b>, <b>kanagawa-paper</b> or <b>zenbones</b>.",
+ items:[
+ ["rebelot/kanagawa.nvim","6.5k","wave, dragon (muted) and lotus (light).",[],[gh("rebelot/kanagawa.nvim","master/kanagawa@2x.png"),ui("36300441/222913073-22b95f11-8c08-4b2b-867c-19072c921de1.png")]],
+ ["rose-pine/neovim","3.1k","main, moon and dawn.",[],[ui("1973/163921570-0f577baf-3199-4f09-9779-a7eb9238151a.png"),ui("1973/163921620-d3acd0d2-d227-4d28-a5e8-97ff22e56c6d.png"),ui("1973/163921656-644a2db3-c55c-4e89-9bdd-39cdd7a2681b.png")]],
+ ["folke/tokyonight.nvim","8.4k","night, storm, moon and day; supports almost every plugin.",[],[ui("292349/190951628-10ba28a1-57ff-4479-8eab-47400a402242.png"),ui("292349/115295095-3a9e5080-a10e-11eb-9aed-6054488c46ce.png"),ui("292349/115996270-78c6c480-a593-11eb-8ed0-7d1400b058f5.png")]],
+ ["catppuccin/nvim","7.7k","The most installed theme; four pastel flavours.",[],[ui("56817415/213472445-091e54fb-091f-4448-a631-fa6b2ba7d8a5.png"),ui("56817415/213473391-603bdc68-68f4-4877-a15a-b469040928b5.png"),ui("56817415/213473368-16931b70-fd84-4a89-a698-1b1bca1f82de.png")]],
+ ["sainnhe/everforest","4.3k","Soft greens, easy on the eyes.",[],[ui("37491630/206063892-e1b2197e-2404-4ab4-8570-3dee96242ba1.png"),ui("37491630/206063921-58418bb0-7752-43f3-9f3b-f3752f8ee753.png")]],
+ ["sainnhe/gruvbox-material","2.7k","Gruvbox with softer contrast.",[],[ui("37491630/75227134-891fbb80-57a5-11ea-878e-b8b2972cfd6e.png"),ui("37491630/75227139-8cb34280-57a5-11ea-86d6-3d3f6a2475eb.png")]],
+ ["EdenEast/nightfox.nvim","4.1k","Seven variants, from nightfox to carbonfox.",[],[ui("2746374/158456286-9e3ee657-60e6-49d8-b85e-dcab285b31c3.png"),ui("2746374/158456284-b6ff583f-c0bb-417c-b2d5-60b8364049a7.png")]],
+ ["scottmckendry/cyberdream.nvim","1.4k","High contrast with optional transparency.",[],[ua("f9dc6523-f458-48df-8837-09d5c131a5c7"),ua("ac6f5b6e-458b-4087-bbe3-745c1033cfb0")]],
+ ["craftzdog/solarized-osaka.nvim","1.1k","Solarized remade for transparent terminals.",[],[ua("12d424f8-6967-482b-8357-124b06573f18")]],
+ ["thesimonho/kanagawa-paper.nvim","412","A muted, papery kanagawa.",[],[ua("45c68e41-8e16-4c1a-ace4-d392d0e21a04"),ua("68d6e82f-8dbb-4b96-9844-dcde55b264ee")]],
+ ["zenbones-theme/zenbones.nvim","1.2k","Contrast from light and bold, not colour.",[],[ui("7200153/133883977-116795f3-c602-45f0-8907-b89c8d0b2f82.jpg"),ui("7200153/133882734-de14cbb7-2faa-431b-9cb4-d674bf0f1d6a.png")]],
+ ["vague-theme/vague.nvim","1.2k","Cool, dark, low contrast. Its screenshot only loads on GitHub, so open the repo to see it.",[],[]],
+ ["nyoom-engineering/oxocarbon.nvim","1.7k","IBM Carbon colours.",[],[ui("71196912/181996667-f1bf7ab0-eba2-4f80-b914-b5f48f51a03e.png")]],
+ ["datsfilipe/vesper.nvim","261","Near black with orange and mint accents.",[],[gh("datsfilipe/vesper.nvim","main/assets/preview.png")]],
+ ["slugbyte/lackluster.nvim","594","Almost monochrome.",[],[raw("slugbyte/lackluster.nvim","asset/img/theme/lackluster-hack.png")]],
+ ["WTFox/jellybeans.nvim","241","Jellybeans remade with muted and mono variants.",[],[gh("WTFox/jellybeans.nvim","main/images/hero.png"),gh("WTFox/jellybeans.nvim","main/images/jellybeans-muted.png")]],
+ ["bluz71/vim-moonfly-colors","1.4k","Dark, crisp and fast.",[],[raw("bluz71/misc-binaries","moonfly/moonfly-screenshot.png")]],
+ ["Mofiqul/vscode.nvim","1k","Yours, for comparison.",["have"],[gh("Mofiqul/vscode.nvim","main/demo.png")]],
+ ]},
+];
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const tagTxt = {have:"you have it", free:"no new plugin", plus:"+1 plugin", dead:"archived"};
+const media = u => /\.mp4($|\?)/.test(u)
+  ? `<video src="${esc(u)}" muted loop autoplay playsinline preload="metadata"></video>`
+  : `<img loading="lazy" src="${esc(u)}" alt="" data-v="${esc(u)}">`;
+
+document.getElementById("nav").innerHTML = S.map(s => `<a href="#${s.id}">${esc(s.t.split(" and ")[0].split(",")[0])}</a>`).join("");
+document.getElementById("main").innerHTML = S.map(s => `
+<section id="${s.id}">
+ <h2>${esc(s.t)}</h2>
+ <p class="now">${s.now}</p>
+ <div class="pick">${s.pick}</div>
+ <div class="grid">${s.items.map(([repo, stars, note, tags, imgs]) => {
+   const im = imgs.filter(Boolean);
+   const isRepoStars = /^[\d.]+k?$/.test(stars);
+   return `<article class="card">
+   <div class="media">${im.length ? im.map(media).join("") : `<div class="noimg">No preview here. Open the repo.</div>`}</div>
+   ${im.length > 1 ? `<div class="count">${im.length} shots, scroll sideways</div>` : ""}
+   <div class="body">
+    <h3><a href="https://github.com/${esc(repo)}">${esc(isRepoStars ? repo : stars)}</a><span class="stars">${isRepoStars ? "★ " + esc(stars) : esc(repo)}</span></h3>
+    <p>${note}</p>
+    ${tags.map(t => `<span class="tag ${t}">${tagTxt[t]}</span>`).join("")}
+   </div></article>`;
+ }).join("")}</div>
+</section>`).join("");
+
+// GitHub "assets" links can be either images or videos: fall back to <video> when an <img> fails
+document.querySelectorAll("img[data-v]").forEach(img => img.addEventListener("error", () => {
+  if (img.dataset.tried) return;
+  img.dataset.tried = 1;
+  const v = document.createElement("video");
+  Object.assign(v, {src: img.dataset.v, muted: true, loop: true, autoplay: true, playsInline: true});
+  v.addEventListener("error", () => { const d = document.createElement("div"); d.className = "noimg"; d.textContent = "Preview failed to load. Open the repo."; v.replaceWith(d); });
+  img.replaceWith(v);
+}));
+
+const zoom = document.getElementById("zoom");
+document.addEventListener("click", e => {
+  const m = e.target.closest(".media img, .media video");
+  if (m) { zoom.innerHTML = ""; const c = m.cloneNode(); if (c.tagName === "VIDEO") { c.muted = true; c.autoplay = true; c.controls = true; } zoom.append(c); zoom.style.display = "grid"; }
+  else if (e.target.closest("#zoom")) zoom.style.display = "none";
+});
+addEventListener("keydown", e => { if (e.key === "Escape") zoom.style.display = "none"; });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calm by default: Neovim design direction</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f6f4;--ink:#16171a;--dim:#686c75;--line:#e2e2de;--card:#fff;--acc:#2f6fed;
+/* editor mock palette (vscode-dark family, like the current theme) */
+--e-bg:#1e1e1e;--e-s1:#252526;--e-s2:#2d2d2f;--e-dim:#99999c;--e-ink:#d4d4d4;--e-kw:#c586c0;--e-fn:#dcdcaa;--e-str:#ce9178;--e-ty:#4ec9b0;--e-var:#9cdcfe;--e-com:#6a9955;--e-err:#ff6b6b;--e-warn:#cca700;--e-add:#487e02;--e-chg:#1b81a8;--e-acc:#3794ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+a{color:var(--acc)}
+.wrap{max-width:1180px;margin:auto;padding:0 24px}
+header{padding:64px 0 28px}
+h1{font:700 52px/1.04 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 16px;max-width:16ch}
+.lede{font-size:19px;color:#3b3e45;max-width:64ch;margin:0}
+nav{position:sticky;top:0;background:#f6f6f4ee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:3}
+nav .wrap{display:flex;gap:18px;overflow-x:auto;padding-block:12px}
+nav a{flex:none;color:var(--dim);text-decoration:none;font-size:14px;font-weight:500}nav a:hover{color:var(--ink)}
+h2{font:700 34px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.015em;margin:72px 0 10px;scroll-margin-top:60px}
+h3{font:600 22px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;margin:0 0 6px}
+p{max-width:68ch}
+.principles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin-top:22px}
+.pr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.pr b{display:block;font-size:18px;margin-bottom:4px}
+.pr p{margin:0;color:#3b3e45;font-size:15.5px}
+.pr .ref{margin-top:10px;font-size:13.5px;color:var(--dim)}
+.idea{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start;padding:34px 0;border-top:1px solid var(--line);scroll-margin-top:60px}
+@media(max-width:860px){.idea{grid-template-columns:minmax(0,1fr)}h1{font-size:38px}}
+.idea p{margin:6px 0 10px;color:#33363c;font-size:16px}
+.how{font-size:14.5px;color:#3b3e45;background:#ecece8;border-radius:10px;padding:12px 14px;margin-top:10px}
+.how code,.idea code,p code{font:13.5px "JetBrains Mono",monospace;background:#e4e4df;padding:1px 5px;border-radius:4px}
+.how code{background:#dcdcd6}
+.cost{display:inline-block;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:99px;background:#e3f3e8;color:#1f6b3a;margin:4px 6px 0 0}
+.cost.mid{background:#fff1d6;color:#8a5a00}
+.refs{font-size:13.5px;color:var(--dim);margin-top:10px}
+.refs a{color:var(--dim)}
+/* editor mockups */
+.ed{background:var(--e-bg);color:var(--e-ink);font:13px/1.55 "JetBrains Mono",monospace;border-radius:12px;overflow:hidden;box-shadow:0 1px 0 #0000000d,0 12px 32px -12px #00000040;position:relative}
+.ed .row{display:block;white-space:pre;padding:0 14px;overflow:hidden}
+.ed .row[style*="space-between"]{display:flex;white-space:normal}
+.ed .ln{color:#858588;width:3ch;text-align:right;margin-right:16px;display:inline-block}
+.ed .ln.cur{color:var(--e-ink)}
+.ed .bar{display:flex;justify-content:space-between;gap:12px;padding:6px 14px;white-space:nowrap;overflow:hidden}
+.d{color:var(--e-dim)}.k{color:var(--e-kw)}.f{color:var(--e-fn)}.s{color:var(--e-str)}.t{color:var(--e-ty)}.v{color:var(--e-var)}.c{color:var(--e-com);font-style:italic}
+.b{font-weight:600;color:#fff}.err{color:var(--e-err)}.warn{color:var(--e-warn)}.acc{color:var(--e-acc)}
+.add{color:#6fbf3a}.chg{color:#3aa3d8}
+.cl{background:#2a2d2e}
+.row[style*="#37373d"] .d{color:#b4b4b7}
+.pill{border-radius:99px;padding:0 8px;font-weight:600}
+.kc{display:inline-block;min-width:1.7em;text-align:center;padding:0 5px;border-radius:5px;background:#3a3a3d;color:#e8e8e8;font:600 11.5px/1.7 "JetBrains Mono",monospace;margin-left:3px;box-shadow:inset 0 -1px 0 #0006}
+.label{font:600 12px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:.02em;color:var(--dim);margin:0 0 6px 2px}
+.pair{display:grid;gap:10px}
+.float{position:absolute;background:var(--e-s2);border-radius:10px;box-shadow:0 10px 30px #0008;font:13px/1.6 "JetBrains Mono",monospace}
+.dimmed{opacity:.35}
+.toast{position:absolute;right:14px;bottom:40px;background:var(--e-s2);border-radius:9px;padding:6px 12px;box-shadow:0 8px 24px #0007;font:12.5px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+.sheet{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;padding:16px 20px}
+.sheet h4{font:600 12px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--e-dim);margin:10px 0 4px;grid-column:span 1}
+.sheet .it{display:flex;justify-content:space-between;font:12.5px/1.9 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+.order{counter-reset:o;list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+.order li{counter-increment:o;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px 14px 58px;position:relative}
+.order li::before{content:counter(o);position:absolute;left:18px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:600 13px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+.order b{display:block}
+.order span{color:var(--dim);font-size:15px}
+footer{padding:60px 0 80px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<header class="wrap">
+<h1>Calm by default</h1>
+<p class="lede">A design direction for your Neovim config, taken from how polished apps such as Linear-style tools, Superhuman, Plane, Asana and Luma handle the same problems an editor has. They come from Mobbin, linked under each idea. Almost all of it is built from what you already have: Neovim built-ins, mini and snacks, plus small amounts of our own Lua.</p>
+</header>
+<nav><div class="wrap">
+<a href="#principles">Principles</a><a href="#breadcrumbs">Breadcrumbs</a><a href="#statusline">Statusline</a><a href="#gutter">Gutter</a><a href="#diagnostics">Diagnostics</a><a href="#palette">Command palette</a><a href="#shortcuts">Shortcut sheet</a><a href="#feedback">Feedback</a><a href="#home">Start screen</a><a href="#focus">Focus and depth</a><a href="#completion">Completion</a><a href="#tokens">Foundation</a><a href="#order">Build order</a>
+</div></nav>
+
+<main class="wrap">
+<h2 id="principles">Six principles</h2>
+<p>Across the apps that feel effortless, the same moves repeat. None of them is about adding features: each removes a little noise or answers a question before you ask it.</p>
+<div class="principles">
+ <div class="pr"><b>1. The content is the hero</b><p>Chrome steps back. Bars share the editor's background, separators almost vanish, and colour is spent only where your attention should go.</p><div class="ref">Plane and Asana editors: one quiet header line, then just the document.</div></div>
+ <div class="pr"><b>2. Show detail where you are</b><p>Full information appears at the cursor and only there: the whole error on the current line, the mode only when it isn't Normal, blame after a pause.</p><div class="ref">Mintlify and v0 diffs collapse unchanged lines to "10 unmodified lines".</div></div>
+ <div class="pr"><b>3. Hierarchy through weight, not colour</b><p>Paths are dim and the file name is bold. Secondary facts are grey and small. You can read the screen at a glance because only one thing per region is bright.</p><div class="ref">incident.io and Asana breadcrumbs: dim trail, bold current page.</div></div>
+ <div class="pr"><b>4. One way to find anything</b><p>A single palette lists every action with its shortcut beside it, recent things first. Using it teaches you the keys, so you need it less over time.</p><div class="ref">Tines, Luma and Superhuman command menus.</div></div>
+ <div class="pr"><b>5. Quiet, immediate feedback</b><p>Saving, staging or formatting confirms in place with a word or a tick that fades. A toast is for things you'd otherwise miss, never for routine success.</p><div class="ref">Asana's "Saved · Just now"; Plane's one-line success toast.</div></div>
+ <div class="pr"><b>6. One material, everywhere</b><p>Every popup (completion, hover, picker, which-key, notifications) is the same card: same surface, same padding, same corner and title style. Consistency is most of what "polished" means.</p><div class="ref">Your <code>card_floats</code> already does this for floats; the completion menu still uses a different, rounded border.</div></div>
+</div>
+
+<h2>Ten ideas, area by area</h2>
+
+<section class="idea" id="breadcrumbs">
+ <div>
+  <h3>Breadcrumbs that tell you where you are</h3>
+  <p>One line at the top of each window: the folders dim, the file name bold with its icon, then the function the cursor is in. On the right, the file's state in words: "Edited", "Saved just now", or an error count. This replaces the tabline's job of telling you which file you're in, so the tabline can go.</p>
+  <div class="how">Built in: the <code>winbar</code> option driven by a Lua function. Folders and icon from <code>mini.icons</code>; the current function from treesitter (<code>vim.treesitter.get_node()</code> walked upward to the nearest function or class). <code>WinBarNC</code> dims the winbar of inactive windows automatically.</div>
+  <span class="cost">no new plugin</span><span class="cost">about 60 lines</span>
+  <div class="refs">Mobbin: <a href="https://mobbin.com/screens/a5bd4ef5-d4ff-4b4f-bc2d-28ec7875c95b">Asana</a> · <a href="https://mobbin.com/screens/9537577b-5169-42f4-a7f2-639258b0aaf6">incident.io</a> · <a href="https://mobbin.com/screens/a9bf6376-1b3b-4efe-99f2-c9deb2db1462">Plane</a> · <a href="https://mobbin.com/screens/fbc20eb5-9783-4429-830a-d6f6e70879ee">Shopify code editor</a></div>
+ </div>
+ <div class="pair">
+  <div><div class="label">Today</div>
+  <div class="ed"><div class="bar" style="background:#2d2d2d"><span><span style="background:#1e1e1e;padding:2px 10px">init.lua</span>  <span class="d">snacks.lua  servers.lua  ui.lua</span></span></div>
+  <div class="row"><span class="ln">12</span><span class="k">local</span> <span class="v">map</span> = vim.keymap.set</div>
+  <div class="row cl"><span class="ln cur">13</span><span class="k">function</span> <span class="f">M.toggle</span>(name, get, set)</div>
+  <div class="row"><span class="ln">14</span>  <span class="k">local</span> <span class="v">enabled</span> = <span class="k">not</span> <span class="f">get</span>()</div></div></div>
+  <div><div class="label">Proposed</div>
+  <div class="ed"><div class="bar"><span><span class="d">lua › core ›</span> <span class="acc">☾</span> <span class="b">util.lua</span> <span class="d">›</span> <span class="f">M.toggle</span></span><span class="d">Saved just now</span></div>
+  <div class="row"><span class="ln">12</span><span class="k">local</span> <span class="v">map</span> = vim.keymap.set</div>
+  <div class="row cl"><span class="ln cur">13</span><span class="k">function</span> <span class="f">M.toggle</span>(name, get, set)</div>
+  <div class="row"><span class="ln">14</span>  <span class="k">local</span> <span class="v">enabled</span> = <span class="k">not</span> <span class="f">get</span>()</div></div></div>
+ </div>
+</section>
+
+<section class="idea" id="statusline">
+ <div>
+  <h3>A statusline you only read when you need to</h3>
+  <p>Same background as the editor, no blocks of colour. The mode appears only when you leave Normal mode, as a small coloured pill: it's the one moment the mode matters. The right side holds a few facts in grey: branch, problems, and a small spinner while a language server is loading.</p>
+  <div class="how">Either custom <code>content.active</code> for <code>mini.statusline</code>, or a plain <code>vim.o.statusline</code> function, which lets mini.statusline go. The LSP spinner comes from the built-in <code>LspProgress</code> event. Diagnostic counts come from <code>vim.diagnostic.count()</code>.</div>
+  <span class="cost">no new plugin</span><span class="cost">about 70 lines</span>
+  <div class="refs">Mobbin: <a href="https://mobbin.com/screens/93c1e7c5-c8ab-4e73-84f2-f8be4cc3da73">Vercel source view</a> · <a href="https://mobbin.com/screens/785fab9a-461d-4c8d-bb14-a0e5a06e39f8">GitLab Web IDE</a> (an example of the busy version to avoid)</div>
+ </div>
+ <div class="pair">
+  <div><div class="label">Normal mode: almost nothing</div>
+  <div class="ed"><div class="row"><span class="ln">41</span>  <span class="k">return</span> <span class="v">M</span></div>
+  <div class="bar" style="border-top:1px solid #2a2a2a"><span class="d"> main</span><span class="d"><span class="err">● 2</span>  <span class="warn">● 1</span>   ts_ls ⠋   41:3</span></div></div></div>
+  <div><div class="label">Insert mode: one signal appears</div>
+  <div class="ed"><div class="row"><span class="ln">41</span>  <span class="k">return</span> <span class="v">M</span></div>
+  <div class="bar" style="border-top:1px solid #2a2a2a"><span><span class="pill" style="background:#264f2e;color:#8fe39b">INSERT</span>  <span class="d"> main</span></span><span class="d"><span class="err">● 2</span>  <span class="warn">● 1</span>   41:9</span></div></div></div>
+ </div>
+</section>
+
+<section class="idea" id="gutter">
+ <div>
+  <h3>One gutter, not three</h3>
+  <p>Right now the left edge stacks a sign column, gitsigns bars and line numbers. Code review tools show git changes by tinting the line number itself: green for added, blue for changed. That reads instantly and frees a whole column. Diagnostics move into the text (next idea), so the sign column can usually stay hidden.</p>
+  <div class="how">gitsigns already supports this: <code>numhl = true</code> with <code>signcolumn = false</code>. For diagnostics, <code>vim.diagnostic.config{ signs = { numhl = … } }</code> tints the number too, or set <code>signcolumn = "auto"</code> so the column only appears when needed.</div>
+  <span class="cost">no new plugin</span><span class="cost">about 10 lines</span>
+  <div class="refs">Mobbin: <a href="https://mobbin.com/screens/75a194a1-ad5f-44e0-b8eb-6f78bd5598ee">Mintlify diff</a> · <a href="https://mobbin.com/screens/3dd95168-b620-4c77-a80f-1d3e26dd8140">v0 changes view</a> · <a href="https://mobbin.com/screens/5dc51455-c50f-403e-a5bf-ca8e432784b4">GitLab commit</a></div>
+ </div>
+ <div class="pair">
+  <div><div class="label">Today: signs, bars, numbers</div>
+  <div class="ed" style="padding-block:12px">
+  <div class="row"><span style="width:2ch" class="err">●</span><span class="add" style="width:2ch">┃</span><span class="ln">7</span><span class="k">local</span> <span class="v">x</span> = <span class="f">foo</span>()</div>
+  <div class="row"><span style="width:2ch"> </span><span class="chg" style="width:2ch">┃</span><span class="ln">8</span><span class="k">if</span> <span class="v">x</span> <span class="k">then</span></div>
+  <div class="row"><span style="width:2ch"> </span><span style="width:2ch"> </span><span class="ln">9</span>  <span class="f">print</span>(<span class="v">x</span>)</div></div></div>
+  <div><div class="label">Proposed: the number carries it</div>
+  <div class="ed" style="padding-block:12px">
+  <div class="row"><span class="ln add">7</span><span class="k">local</span> <span class="v">x</span> = <span class="f" style="text-decoration:underline wavy var(--e-err)">foo</span>()</div>
+  <div class="row"><span class="ln chg">8</span><span class="k">if</span> <span class="v">x</span> <span class="k">then</span></div>
+  <div class="row"><span class="ln">9</span>  <span class="f">print</span>(<span class="v">x</span>)</div></div></div>
+ </div>
+</section>
+
+<section class="idea" id="diagnostics">
+ <div>
+  <h3>Problems in full only on your line</h3>
+  <p>Other lines get a squiggle and nothing else, so the code stays readable. Move onto the line and the full message appears under it, indented to the code. Errors stay visible everywhere; hints and info only show where you are.</p>
+  <div class="how">Built in: <code>virtual_text = false</code> and <code>virtual_lines = { current_line = true }</code> in <code>vim.diagnostic.config</code>, plus a <code>severity</code> filter on underline so hints don't squiggle. Your <code>]d</code> float stays as it is.</div>
+  <span class="cost">no new plugin</span><span class="cost">about 8 lines</span>
+  <div class="refs">Mobbin: <a href="https://mobbin.com/screens/943c5aac-94ad-4e06-bbab-70d3a88e3fa1">Devin review</a> (notes anchored to one line) · <a href="https://mobbin.com/screens/de183117-62ee-4859-b693-cf3fe1e9479c">Grammarly</a> (underline first, detail on focus)</div>
+ </div>
+ <div class="ed" style="padding-block:12px">
+  <div class="row"><span class="ln">20</span><span class="k">local</span> <span class="v">count</span> = <span class="f" style="text-decoration:underline wavy var(--e-warn)">getCount</span>()</div>
+  <div class="row cl"><span class="ln cur">21</span><span class="k">return</span> <span class="v" style="text-decoration:underline wavy var(--e-err)">totl</span> + <span class="v">count</span></div>
+  <div class="row cl"><span class="ln"> </span>       <span class="err">└ Undefined global `totl`. Did you mean `total`?</span></div>
+  <div class="row"><span class="ln">22</span><span class="k">end</span></div>
+ </div>
+</section>
+
+<section class="idea" id="palette">
+ <div>
+  <h3>One palette for every action</h3>
+  <p>One key (for example <code>&lt;leader&gt;&lt;leader&gt;</code>) opens a centered card over a dimmed editor. Recent actions come first, then groups (File, Code, Git, View), each action with its shortcut shown as keycaps on the right. A footer says how to use it. Searching "format" finds the action and teaches you <code>␣ c f</code>.</p>
+  <div class="how">A snacks picker with our own items, built from your keymaps' <code>desc</code> and which-key group names, so nothing is listed twice. Recents are a small list saved in <code>stdpath("data")</code>. snacks windows can dim what's behind them.</div>
+  <span class="cost">no new plugin</span><span class="cost mid">about 80 lines</span>
+  <div class="refs">Mobbin: <a href="https://mobbin.com/screens/4dfb85c6-2603-4587-aa3b-ae572baea5dd">Tines</a> (groups and hint footer) · <a href="https://mobbin.com/screens/a2868ad5-6a82-4c3a-9a1c-c1dd091d1018">Luma</a> (recents and quick actions) · <a href="https://mobbin.com/screens/4ce5dddd-02dc-47cb-b31c-fe4b09b46701">Superhuman Docs</a> (shortcuts on the right) · <a href="https://mobbin.com/screens/3e00d515-8889-43a1-9e72-63ddea29e634">Braintrust</a> (blurred backdrop)</div>
+ </div>
+ <div class="ed" style="height:330px">
+  <div class="dimmed" style="padding-top:8px">
+   <div class="row"><span class="ln">1</span><span class="k">local</span> <span class="v">M</span> = {}</div><div class="row"><span class="ln">2</span></div><div class="row"><span class="ln">3</span><span class="k">function</span> <span class="f">M.notify</span>(msg, level)</div><div class="row"><span class="ln">4</span>  vim.<span class="f">notify</span>(msg)</div><div class="row"><span class="ln">5</span><span class="k">end</span></div>
+  </div>
+  <div class="float" style="left:8%;right:8%;top:28px;padding:10px 0 0">
+   <div style="padding:2px 16px 10px;border-bottom:1px solid #3a3a3d"><span class="d">›</span> form<span style="background:#ddd;width:2px;display:inline-block;height:14px;vertical-align:middle;margin-left:1px"></span></div>
+   <div style="padding:8px 16px 2px;font:600 12px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--e-dim)">Recent</div>
+   <div class="row" style="background:#37373d;justify-content:space-between;font-family:system-ui;font-size:13px"><span>≡  Format file</span><span><span class="kc">␣</span><span class="kc">c</span><span class="kc">f</span></span></div>
+   <div style="padding:8px 16px 2px;font:600 12px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--e-dim)">Code</div>
+   <div class="row" style="justify-content:space-between;font-family:system-ui;font-size:13px"><span>◐  Toggle format on save</span><span><span class="kc">␣</span><span class="kc">t</span><span class="kc">f</span></span></div>
+   <div class="row" style="justify-content:space-between;font-family:system-ui;font-size:13px"><span>✎  Format selection</span><span><span class="kc">g</span><span class="kc">q</span></span></div>
+   <div style="display:flex;gap:16px;justify-content:flex-end;padding:8px 16px;margin-top:8px;border-top:1px solid #3a3a3d;font:12px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--e-dim)"><span>Navigate <span class="kc">↑</span><span class="kc">↓</span></span><span>Run <span class="kc">↵</span></span><span>Close <span class="kc">esc</span></span></div>
+  </div>
+ </div>
+</section>
+
+<section class="idea" id="shortcuts">
+ <div>
+  <h3>A real shortcut sheet</h3>
+  <p>which-key is great for "what comes after this key". For "what can this editor do", apps show one calm sheet: grouped columns, keys drawn as keycaps. Ours would be generated from your keymaps, so it never goes out of date, and it would replace <code>&lt;leader&gt;?</code>.</p>
+  <div class="how">A float with <code>nvim_open_win</code> (title and footer are built in). The content comes from <code>vim.api.nvim_get_keymap()</code> grouped by your which-key prefixes, and keycaps are a highlight group with a slightly raised background from the palette module.</div>
+  <span class="cost">no new plugin</span><span class="cost mid">about 70 lines</span>
+  <div class="refs">Mobbin: <a href="https://mobbin.com/screens/a4e600bb-d303-45b0-8300-1e7f1417aaef">Dovetail</a> · <a href="https://mobbin.com/screens/4f9b8ef8-e518-4702-accf-311b0bb3bafb">Subframe</a> · <a href="https://mobbin.com/screens/9e5d49cd-4b38-4e5c-b793-80cceef7642e">Luma</a></div>
+ </div>
+ <div class="ed" style="background:var(--e-s2)">
+  <div style="padding:14px 20px 0;font:600 14px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#fff">Keyboard shortcuts</div>
+  <div class="sheet">
+   <div><h4>Find</h4>
+    <div class="it"><span>Files</span><span><span class="kc">␣</span><span class="kc">f</span><span class="kc">f</span></span></div>
+    <div class="it"><span>Search text</span><span><span class="kc">␣</span><span class="kc">f</span><span class="kc">w</span></span></div>
+    <div class="it"><span>Recent files</span><span><span class="kc">␣</span><span class="kc">f</span><span class="kc">o</span></span></div>
+    <h4>Code</h4>
+    <div class="it"><span>Rename symbol</span><span><span class="kc">␣</span><span class="kc">c</span><span class="kc">r</span></span></div>
+    <div class="it"><span>Code action</span><span><span class="kc">␣</span><span class="kc">c</span><span class="kc">a</span></span></div></div>
+   <div><h4>Git</h4>
+    <div class="it"><span>LazyGit</span><span><span class="kc">␣</span><span class="kc">g</span><span class="kc">g</span></span></div>
+    <div class="it"><span>Stage hunk</span><span><span class="kc">␣</span><span class="kc">g</span><span class="kc">s</span></span></div>
+    <div class="it"><span>Next change</span><span><span class="kc">]</span><span class="kc">h</span></span></div>
+    <h4>View</h4>
+    <div class="it"><span>File tree</span><span><span class="kc">⌃</span><span class="kc">b</span></span></div>
+    <div class="it"><span>Zen mode</span><span><span class="kc">␣</span><span class="kc">z</span></span></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="idea" id="feedback">
+ <div>
+  <h3>Feedback that confirms and gets out of the way</h3>
+  <p>Routine success (saved, formatted, staged) shows in place: the winbar's right side reads "Saved just now" and fades to nothing. Toasts are for things you'd otherwise miss, such as a failed format or a finished install: one line, an icon, bottom right, gone in two seconds.</p>
+  <div class="how">Saved state: a <code>BufWritePost</code> autocmd sets a timestamp the winbar reads, and a timer clears it. Toasts: snacks.notifier with <code>style = "compact"</code>, and keep <code>util.notify</code> for real news only.</div>
+  <span class="cost">no new plugin</span><span class="cost">about 20 lines</span>
+  <div class="refs">Mobbin: <a href="https://mobbin.com/screens/027336e2-93b3-4ee3-a11c-db622e7b5b77">Plane</a> · <a href="https://mobbin.com/screens/d3b63589-6b10-4b9e-b5bf-a41f97ec7d71">Pi</a> · <a href="https://mobbin.com/screens/238b85fb-680e-4d9c-bcbe-4a76add08872">Mintlify</a> · <a href="https://mobbin.com/screens/a5bd4ef5-d4ff-4b4f-bc2d-28ec7875c95b">Asana "Saved · Just now"</a></div>
+ </div>
+ <div class="ed" style="height:170px">
+  <div class="bar"><span><span class="d">lua › plugins ›</span> <span class="b">snacks.lua</span></span><span class="add">✓ Saved</span></div>
+  <div class="row"><span class="ln">1</span><span class="c">-- snacks.nvim: picker, explorer</span></div>
+  <div class="row"><span class="ln">2</span></div>
+  <div class="toast"><span class="err">●</span>  Prettier failed: unexpected token on line 14</div>
+ </div>
+</section>
+
+<section class="idea" id="home">
+ <div>
+  <h3>A start screen that knows you</h3>
+  <p>The best home screens greet you, show the date, and put your recent work first with how long ago you touched it. A few quick actions sit below, each with its key. No big ASCII logo: the project name is the headline.</p>
+  <div class="how">snacks.dashboard with custom sections: a header function that picks "Good morning" or "Good evening" and shows the folder name, <code>recent_files</code> limited to the current project (<code>cwd = true</code>), then your existing keys.</div>
+  <span class="cost">no new plugin</span><span class="cost">about 30 lines</span>
+  <div class="refs">Mobbin: <a href="https://mobbin.com/screens/e918626d-1fd2-472a-a5fd-197da26e55f2">Plane home</a> · <a href="https://mobbin.com/screens/25619031-5124-4e34-85e5-35a9c5947780">Superhuman Docs</a> · <a href="https://mobbin.com/screens/ea11b53d-998a-4a3d-b750-f5f289253833">Descript recents</a></div>
+ </div>
+ <div class="ed" style="padding:34px 40px;font-family:system-ui">
+  <div style="font-size:22px;font-weight:600;color:#fff">Good evening</div>
+  <div class="d" style="font-size:13px">nvim  ·  Friday, 19 December</div>
+  <div style="margin:18px 0 6px;font:600 12px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--e-dim)">Recent in this project</div>
+  <div style="display:flex;justify-content:space-between;font-size:13.5px;line-height:2"><span>☾  lua/plugins/snacks.lua</span><span class="d">12 min ago</span></div>
+  <div style="display:flex;justify-content:space-between;font-size:13.5px;line-height:2"><span>☾  lua/core/options.lua</span><span class="d">1 hour ago</span></div>
+  <div style="display:flex;justify-content:space-between;font-size:13.5px;line-height:2"><span>  README.md</span><span class="d">Yesterday</span></div>
+  <div style="display:flex;gap:18px;margin-top:16px;font-size:12.5px;color:var(--e-dim);flex-wrap:wrap"><span><span class="kc">f</span> Find file</span><span><span class="kc">g</span> Search</span><span><span class="kc">n</span> New</span><span><span class="kc">q</span> Quit</span></div>
+ </div>
+</section>
+
+<section class="idea" id="focus">
+ <div>
+  <h3>Focus you can feel</h3>
+  <p>With two splits open, the one you're in should be obvious without a thick border: the inactive one sits a shade darker, its cursor line disappears, and the line between them is barely there. That's how macOS dims background windows.</p>
+  <div class="how">Built in: the <code>NormalNC</code> highlight (a shade darker than <code>Normal</code>), <code>cursorline</code> toggled on <code>WinEnter</code>/<code>WinLeave</code>, and <code>WinSeparator</code> set to the surface colour. snacks.dim is there if you also want scope dimming.</div>
+  <span class="cost">no new plugin</span><span class="cost">about 15 lines</span>
+  <div class="refs">Mobbin: <a href="https://mobbin.com/screens/6fb83e2e-eb44-4e76-a1f9-bf9dd1774af6">Snowflake worksheet</a> · <a href="https://mobbin.com/screens/cbc91c5a-07bd-463a-9bee-ba1b6b4ec946">Lovable code view</a></div>
+ </div>
+ <div class="ed" style="display:grid;grid-template-columns:1fr 1fr">
+  <div style="padding-block:8px;border-right:1px solid #262626">
+   <div class="row"><span class="ln">3</span><span class="k">local</span> <span class="v">o</span> = vim.o</div>
+   <div class="row cl"><span class="ln cur">4</span><span class="v">o</span>.number = <span class="k">true</span></div>
+   <div class="row"><span class="ln">5</span><span class="v">o</span>.cursorline = <span class="k">true</span></div></div>
+  <div style="padding-block:8px;background:#19191a;opacity:.75">
+   <div class="row"><span class="ln">1</span><span class="k">require</span> <span class="s">"core.options"</span></div>
+   <div class="row"><span class="ln">2</span><span class="k">require</span> <span class="s">"core.ui"</span></div>
+   <div class="row"><span class="ln">3</span><span class="k">require</span> <span class="s">"plugins"</span></div></div>
+ </div>
+</section>
+
+<section class="idea" id="completion">
+ <div>
+  <h3>A completion menu that matches everything else</h3>
+  <p>Polished menus have three columns: icon, name in normal weight, and a dim detail on the right (the type, or where it comes from). Yours already caps the width; it needs the same card surface and border as every other float, and a muted right column.</p>
+  <div class="how">Built-in menu: set <code>pumborder</code> to match <code>winborder</code> (now rounded and solid), give <code>Pmenu</code> the card colour, dim <code>PmenuExtra</code> and <code>PmenuKind</code>, and fill the <code>menu</code> field (type or module) in your existing <code>convert</code> function.</div>
+  <span class="cost">no new plugin</span><span class="cost">about 12 lines</span>
+  <div class="refs">Mobbin: <a href="https://mobbin.com/screens/9537577b-5169-42f4-a7f2-639258b0aaf6">incident.io slash menu</a> (dim hints on the right) · <a href="https://mobbin.com/screens/4ce5dddd-02dc-47cb-b31c-fe4b09b46701">Superhuman Docs</a></div>
+ </div>
+ <div class="ed" style="height:150px;padding-top:8px">
+  <div class="row"><span class="ln">8</span>vim.api.nvim_<span style="background:#ddd;width:2px;display:inline-block"> </span></div>
+  <div class="float" style="left:110px;top:34px;width:340px;padding:6px 0;font-size:12.5px">
+   <div class="row" style="background:#37373d;justify-content:space-between"><span><span class="f">ƒ</span> nvim_open_win</span><span class="d">vim.api</span></div>
+   <div class="row" style="justify-content:space-between"><span><span class="f">ƒ</span> nvim_win_set_config</span><span class="d">vim.api</span></div>
+   <div class="row" style="justify-content:space-between"><span><span class="f">ƒ</span> nvim_get_keymap</span><span class="d">vim.api</span></div>
+  </div>
+ </div>
+</section>
+
+<h2 id="tokens">The foundation: one palette module</h2>
+<p>The reason Apple apps feel coherent is a small set of shared tokens: a few surface levels, a muted text colour, one accent. Your <code>card_floats</code> function already derives a card colour from the theme. The proposal is to grow that into <code>lua/core/palette.lua</code>, which reads the theme once on <code>ColorScheme</code> and defines:</p>
+<div class="principles" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))">
+ <div class="pr"><b>surface 0</b><p>The editor background. Statusline, winbar and separators use it too.</p></div>
+ <div class="pr"><b>surface 1</b><p>Cards: every float, the completion menu, the picker, toasts.</p></div>
+ <div class="pr"><b>surface 2</b><p>Selection inside a card, and keycap chips.</p></div>
+ <div class="pr"><b>muted</b><p>Paths, hints, times, counts. Everything secondary.</p></div>
+ <div class="pr"><b>accent</b><p>Taken from the theme's function colour: the current file name, the active mode pill, the selected item.</p></div>
+</div>
+<p>Every idea above reads from these five, so any colorscheme you pick with <code>&lt;leader&gt;th</code> keeps the same calm structure. That is what makes trying themes safe.</p>
+
+<h2 id="order">Build order</h2>
+<p>Each step stands on its own and is easy to revert. Everything uses built-ins or mini and snacks, which you already have. Two plugins could go along the way.</p>
+<ol class="order">
+ <li><b>Palette module and one float style</b><span>Turns <code>card_floats</code> into <code>core/palette.lua</code>, matches <code>pumborder</code> to <code>winborder</code>, and styles <code>NormalNC</code> and <code>WinSeparator</code>. Small, and the biggest consistency win.</span></li>
+ <li><b>Diagnostics on your line, and one gutter</b><span>Config only: <code>virtual_lines.current_line</code>, gitsigns <code>numhl</code>, and the sign column on <code>auto</code>.</span></li>
+ <li><b>Breadcrumb winbar with saved state</b><span>A new <code>core/winbar.lua</code>. After this, mini.tabline can go.</span></li>
+ <li><b>Quiet statusline</b><span>A new <code>core/statusline.lua</code>. After this, mini.statusline can go too.</span></li>
+ <li><b>Start screen</b><span>Greeting, date and project recents in snacks.dashboard.</span></li>
+ <li><b>Command palette and shortcut sheet</b><span>Both read your keymaps' descriptions, so they stay in sync on their own.</span></li>
+</ol>
+<p style="margin-top:28px">Outside Neovim, the terminal frames all of this: in iTerm2, give the window side and top margins, use the same background colour as the theme, and pick a font with generous line height (for example JetBrains Mono or SF Mono at 1.2 to 1.3). Most screenshots people admire get half their calm from that.</p>
+</main>
+<footer class="wrap">References are Mobbin screens; open them on Mobbin with your account. Mockups are drawn in HTML to show the intent, not exact pixels.</footer>
+</body>
+</html>
