@@ -1,4 +1,5 @@
 -- gitsigns: change markers, blame, hunk actions. :h gitsigns
+-- Changes tint the line number (numhl) instead of using a sign column.
 
 local bar = { text = "┃" }
 local signs = {
@@ -13,6 +14,8 @@ local signs = {
 require("gitsigns").setup {
   signs = signs,
   signs_staged = signs,
+  signcolumn = false,
+  numhl = true,
   current_line_blame = true,
   current_line_blame_opts = { delay = 1000, ignore_whitespace = true },
   current_line_blame_formatter = "<author>, <author_time:%R> - <summary>",

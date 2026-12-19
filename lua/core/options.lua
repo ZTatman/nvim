@@ -7,7 +7,7 @@ o.number = true
 o.numberwidth = 2
 o.cursorline = true
 o.cursorlineopt = "number"
-o.signcolumn = "yes"
+o.signcolumn = "no" -- git and diagnostics tint the line number instead
 
 -- Indentation
 o.expandtab = true
