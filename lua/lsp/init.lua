@@ -81,6 +81,9 @@ vim.api.nvim_create_autocmd("LspAttach", {
           return { abbr = name }
         end,
       })
+      -- The server's list only: buffer words (no kind) mixed in above it and
+      -- doubled names like nvim_win_get_buf / nvim_win_get_buf(win)
+      vim.bo[bufnr].complete = "o"
     end
 
     -- Color swatches for CSS/Tailwind (new API, so guarded)

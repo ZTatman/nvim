@@ -89,7 +89,13 @@ end
 
 -- Pieces ------------------------------------------------------------------
 
+-- Typing in a picker or prompt is not editing: no mode pill there
+local PROMPTS = { snacks_picker_input = true, snacks_input = true }
+
 local function mode()
+  if PROMPTS[vim.bo.filetype] then
+    return ""
+  end
   local m = MODES[vim.api.nvim_get_mode().mode:sub(1, 1)]
   if not m then
     return ""

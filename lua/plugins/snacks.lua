@@ -9,15 +9,18 @@ require("snacks").setup {
   dashboard = {
     enabled = true,
     preset = {
+      -- A quiet wordmark; the block-letter banner was the loudest thing on screen
+      header = "neovim",
+      -- Icons as escapes: pasted Nerd Font glyphs here were lost once and left blanks
       keys = {
-        { icon = " ", key = "f", desc = "Find file", action = ":lua Snacks.picker.files()" },
-        { icon = " ", key = "g", desc = "Grep", action = ":lua Snacks.picker.grep()" },
-        { icon = " ", key = "r", desc = "Recent files", action = ":lua Snacks.picker.recent()" },
-        { icon = " ", key = "n", desc = "New file", action = ":enew" },
-        { icon = " ", key = "c", desc = "Config", action = ":lua Snacks.picker.files { cwd = vim.fn.stdpath 'config' }" },
-        { icon = "󰏗 ", key = "u", desc = "Update plugins", action = ":lua vim.pack.update()" },
-        { icon = " ", key = "m", desc = "Mason", action = ":Mason" },
-        { icon = " ", key = "q", desc = "Quit", action = ":qa" },
+        { icon = "\u{f002} ", key = "f", desc = "Find file", action = ":lua Snacks.picker.files()" },
+        { icon = "\u{f022} ", key = "g", desc = "Grep", action = ":lua Snacks.picker.grep()" },
+        { icon = "\u{f0c5} ", key = "r", desc = "Recent files", action = ":lua Snacks.picker.recent()" },
+        { icon = "\u{f15b} ", key = "n", desc = "New file", action = ":enew" },
+        { icon = "\u{f423} ", key = "c", desc = "Config", action = ":lua Snacks.picker.files { cwd = vim.fn.stdpath 'config' }" },
+        { icon = "\u{f03d7} ", key = "u", desc = "Update plugins", action = ":lua vim.pack.update()" },
+        { icon = "\u{f0ad} ", key = "m", desc = "Mason", action = ":Mason" },
+        { icon = "\u{f426} ", key = "q", desc = "Quit", action = ":qa" },
       },
     },
     sections = {
@@ -29,7 +32,14 @@ require("snacks").setup {
   indent = { enabled = true },
   input = { enabled = true },
   notifier = { enabled = true, timeout = 3000, style = "minimal", top_down = false },
-  picker = { enabled = true, ui_select = true }, -- ui_select: also handles vim.ui.select menus
+  picker = {
+    enabled = true,
+    ui_select = true, -- also handles vim.ui.select menus
+    sources = {
+      -- Just the tree: the search box (and its counter) appears when you press /
+      explorer = { layout = { preset = "sidebar", preview = false, hidden = { "input" } } },
+    },
+  },
   quickfile = { enabled = true },
   scroll = { enabled = true },
   words = { enabled = true, debounce = 200 },

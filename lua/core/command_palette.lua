@@ -50,7 +50,7 @@ local SECTION_ICONS = {
 
 -- Shortcut glyphs for keycaps
 local GLYPHS = {
-  [" "] = "␣", Space = "␣", Tab = "⇥", CR = "↵", Enter = "↵", Esc = "esc",
+  [" "] = "spc", Space = "spc", -- "␣" sat low and read as an underscore Tab = "⇥", CR = "↵", Enter = "↵", Esc = "esc",
   BS = "⌫", Bslash = "\\", lt = "<", Up = "↑", Down = "↓", Left = "←", Right = "→",
 }
 local MODIFIERS = { C = "⌃", S = "⇧", M = "⌥", A = "⌥", D = "⌘" }
@@ -177,17 +177,30 @@ function M.items(buf)
     if ga ~= gb then return ga < gb end
     return a.desc:lower() < b.desc:lower()
   end)
+  -- Mark where each section starts, for the unsearched list
+  local last
+  for _, it in ipairs(items) do
+    local sec = it.recent and "Recent" or it.group
+    it.first = sec ~= last
+    last = sec
+  end
   return items
 end
 
 -- Display -----------------------------------------------------------------
 
 --- Row: section icon, action name, keys on the right.
+--- Unsearched, the list is in section order, so the icon marks only the first
+--- row of each section (13 identical magnifiers in a row told you nothing).
+--- While searching, sections mix, so every row shows its own.
 ---@param item table
-function M.format(item)
+---@param picker? snacks.Picker
+function M.format(item, picker)
   local section = item.recent and "Recent" or item.group
+  local searching = picker and picker.matcher and not picker.matcher:empty()
+  local icon = (searching or item.first) and (SECTION_ICONS[section] or SECTION_ICONS.General) or " "
   local ret = {
-    { (SECTION_ICONS[section] or SECTION_ICONS.General) .. "  ", "CmdPaletteIcon" },
+    { icon .. "  ", "CmdPaletteIcon" },
     { item.desc },
   }
 

@@ -141,6 +141,10 @@ local function apply()
   end
   hl("WhichKeyIcon", { fg = c.muted })
   hl("SnacksDashboardIcon", { fg = c.muted })
+  -- Dashboard reads like which-key: plain names, accent keys, a calm wordmark
+  hl("SnacksDashboardHeader", { fg = c.fg, bold = true })
+  hl("SnacksDashboardDesc", { fg = c.fg })
+  hl("SnacksDashboardKey", { fg = c.accent })
 
   vim.api.nvim_exec_autocmds("User", { pattern = "PaletteChanged", modeline = false })
 end

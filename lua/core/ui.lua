@@ -27,11 +27,22 @@ vim.diagnostic.config {
       [S.HINT] = "DiagnosticHint",
     },
   },
-  -- Open a float after ]d / [d jumps
+  -- After ]d / [d the message is already at the end of the line. Open a
+  -- float only when it can't be read there: too long, several lines, or
+  -- more than one diagnostic under the cursor.
   jump = {
     on_jump = function(diagnostic, bufnr)
-      if diagnostic then
-        vim.diagnostic.open_float { bufnr = bufnr, scope = "cursor", focus = false }
+      if not diagnostic then
+        return
+      end
+      local info = vim.fn.getwininfo(vim.api.nvim_get_current_win())[1]
+      local line = vim.api.nvim_buf_get_lines(bufnr, diagnostic.lnum, diagnostic.lnum + 1, false)[1] or ""
+      local room = info.width - info.textoff - vim.fn.strdisplaywidth(line) - 4 -- spacing + "● "
+      local here = vim.diagnostic.get(bufnr, { lnum = diagnostic.lnum })
+      local fits = #here == 1 and not diagnostic.message:find "\n"
+        and vim.fn.strdisplaywidth(diagnostic.message) <= room
+      if not fits then
+        vim.diagnostic.open_float { bufnr = bufnr, scope = "cursor", focus = false, header = "" }
       end
     end,
   },

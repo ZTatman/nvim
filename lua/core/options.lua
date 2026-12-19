@@ -40,7 +40,16 @@ o.fillchars = "eob: "
 o.winborder = "solid" -- padded "card" floats; colours from core/palette.lua
 o.cmdheight = 0 -- cmdline only shows when used (ui2 puts messages bottom right)
 o.scrolloff = 6
-vim.opt.shortmess:append "sI"
+-- c/C: no completion "match 1 of 47" messages; with cmdheight=0 they
+-- covered the statusline (and its mode/recording pills) while typing
+vim.opt.shortmess:append "sIcC"
+
+-- Soft wrap at word boundaries; a wrapped line sits two columns further in.
+-- An indent, not a "↳" marker: markers crowded narrow splits and showed up
+-- inside floats (diagnostics, hover) too.
+o.linebreak = true
+o.breakindent = true
+o.breakindentopt = "shift:2"
 
 -- Folds come from treesitter (plugins/treesitter.lua); start fully open
 o.foldlevel = 99
