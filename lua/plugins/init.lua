@@ -22,7 +22,7 @@ vim.api.nvim_create_autocmd("PackChanged", {
 
 vim.pack.add {
   gh "Mofiqul/vscode.nvim", -- colorscheme
-  gh "nvim-mini/mini.nvim", -- icons, statusline, tabline, pairs, surround, textobjects
+  gh "nvim-mini/mini.nvim", -- icons, statusline, pairs, surround, textobjects
   gh "folke/snacks.nvim", -- picker, explorer, notifier, dashboard, lazygit, indent
   gh "folke/which-key.nvim",
   { src = gh "nvim-treesitter/nvim-treesitter", version = "main" }, -- parser installer
