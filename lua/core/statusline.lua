@@ -38,12 +38,16 @@ end
 
 local CAP_L, CAP_R = "\u{e0b6}", "\u{e0b4}" --  
 
+-- The caps are Powerline glyphs: in iTerm2 turn on "Use built-in Powerline
+-- glyphs" (the Neovim profile does) so they're drawn at the full cell height
+-- and match the pill's background exactly. One space inside each end.
+
 --- Text on a rounded pill; each kind has a body group and a cap group
 ---@param kind string
 ---@param text string
 local function pill(kind, text)
   local cap = "StlPill" .. kind .. "Cap"
-  return hl(cap, CAP_L) .. hl("StlPill" .. kind, text) .. hl(cap, CAP_R)
+  return hl(cap, CAP_L) .. hl("StlPill" .. kind, " " .. text .. " ") .. hl(cap, CAP_R)
 end
 
 -- LSP progress: work in flight per client, and a spinner frame -----------
@@ -155,6 +159,24 @@ local function join(pieces, gap)
   return table.concat(out, hl("StatusLine", gap))
 end
 
+--- Width of the explorer sidebar when it's open on the left edge, else 0
+local function sidebar_width()
+  if not _G.Snacks then
+    return 0
+  end
+  for _, picker in ipairs(Snacks.picker.get { source = "explorer" }) do -- (this tab's)
+    local root = picker.layout and picker.layout.root
+    local win = root and root.win
+    if win and vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_config(win).relative == "" then
+      local pos = vim.api.nvim_win_get_position(win)
+      if pos[2] == 0 then
+        return vim.api.nvim_win_get_width(win)
+      end
+    end
+  end
+  return 0
+end
+
 function M.render()
   local count, work = search(), lsp_status()
   local left = join({ mode(), recording() }, " ")
@@ -165,7 +187,17 @@ function M.render()
     diagnostics(),
     "%#StatusLine#%l:%v", -- line:screen column; raw items, not escaped text
   }, "   ")
-  return hl("StatusLine", " ") .. left .. "%=" .. right .. hl("StatusLine", " ")
+  -- No bar of its own: under the explorer (on the left) the row is the
+  -- explorer's card, under the editor it's the editor; the pills float over
+  -- both. If they don't fit over the explorer, the plain row it is.
+  local strip, fill = "StatusLine", ""
+  local side = sidebar_width()
+  local pad = side - 1 - vim.api.nvim_eval_statusline(left, {}).width
+  if side > 0 and pad >= 0 then
+    strip, fill = "StatusLineCard", (" "):rep(pad)
+    left = left:gsub("Cap#", "CapCard#"):gsub("%%#StatusLine#", "%%#StatusLineCard#")
+  end
+  return hl(strip, " ") .. left .. hl(strip, fill) .. "%#StatusLine#%=" .. right .. hl("StatusLine", " ")
 end
 
 -- Highlights from the palette --------------------------------------------
@@ -179,17 +211,21 @@ local function set_highlights()
   local fg_of = function(name, fallback)
     return vim.api.nvim_get_hl(0, { name = name, link = false }).fg or fallback
   end
-  vim.api.nvim_set_hl(0, "StatusLine", { fg = c.muted, bg = c.bg })
-  vim.api.nvim_set_hl(0, "StatusLineNC", { fg = c.muted, bg = c.bg })
-  vim.api.nvim_set_hl(0, "StlError", { fg = fg_of("DiagnosticError", c.fg), bg = c.bg })
-  vim.api.nvim_set_hl(0, "StlWarn", { fg = fg_of("DiagnosticWarn", c.fg), bg = c.bg })
+  vim.api.nvim_set_hl(0, "StatusLine", { fg = c.muted, bg = c.base })
+  vim.api.nvim_set_hl(0, "StatusLineNC", { fg = c.muted, bg = c.base })
+  vim.api.nvim_set_hl(0, "StatusLineCard", { fg = c.muted, bg = c.card })
+  vim.api.nvim_set_hl(0, "StatusLineTerm", { link = "StatusLine" })
+  vim.api.nvim_set_hl(0, "StatusLineTermNC", { link = "StatusLine" })
+  vim.api.nvim_set_hl(0, "StlError", { fg = fg_of("DiagnosticError", c.fg), bg = c.base })
+  vim.api.nvim_set_hl(0, "StlWarn", { fg = fg_of("DiagnosticWarn", c.fg), bg = c.base })
 
   ---@param kind string
   ---@param fg integer
   ---@param bg integer
   local function set_pill(kind, fg, bg)
     vim.api.nvim_set_hl(0, "StlPill" .. kind, { fg = fg, bg = bg })
-    vim.api.nvim_set_hl(0, "StlPill" .. kind .. "Cap", { fg = bg, bg = c.bg })
+    vim.api.nvim_set_hl(0, "StlPill" .. kind .. "Cap", { fg = bg, bg = c.base })
+    vim.api.nvim_set_hl(0, "StlPill" .. kind .. "CapCard", { fg = bg, bg = c.card })
   end
 
   -- Mode and recording: the colour as text on a faint tint of itself
@@ -255,7 +291,8 @@ function M.setup()
   })
 
   vim.api.nvim_create_autocmd(
-    { "ModeChanged", "DiagnosticChanged", "BufEnter", "RecordingEnter", "RecordingLeave" },
+    -- WinResized: the explorer opening, closing or resizing moves the card strip
+    { "ModeChanged", "DiagnosticChanged", "BufEnter", "RecordingEnter", "RecordingLeave", "WinResized" },
     { group = group, callback = redraw }
   )
   vim.api.nvim_create_autocmd("User", { group = group, pattern = "GitSignsUpdate", callback = redraw })

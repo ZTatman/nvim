@@ -31,6 +31,13 @@ for name, overrides in pairs(config.servers) do
   vim.lsp.enable(name)
 end
 
+-- Completion's grey kind column: a word you can read at a glance
+local SHORT_KIND = {
+  Function = "fn", Method = "method", Constructor = "new", Variable = "local", Field = "field",
+  Property = "prop", Class = "class", Interface = "iface", Module = "module", Keyword = "keyword",
+  Snippet = "snippet", Constant = "const", EnumMember = "enum", TypeParameter = "type", Text = "text",
+}
+
 -- Runs each time a server attaches to a buffer. :h LspAttach
 vim.api.nvim_create_autocmd("LspAttach", {
   group = vim.api.nvim_create_augroup("lsp_attach", { clear = true }),
@@ -71,14 +78,26 @@ vim.api.nvim_create_autocmd("LspAttach", {
     if client:supports_method "textDocument/completion" then
       vim.lsp.completion.enable(true, client.id, bufnr, {
         autotrigger = true,
-        -- Cap labels at 30 chars so the icon + kind column never gets cut off.
-        -- Params stay visible, which tells overloads apart.
+        -- Each row: the kind's icon in its colour (the same colours as the
+        -- breadcrumb and symbols picker), the name, then a short kind in grey.
+        -- Labels are capped at 30 chars; params stay, telling overloads apart.
         convert = function(item)
           local name = item.label
           if vim.fn.strchars(name) > 30 then
             name = vim.fn.strcharpart(name, 0, 29) .. "…"
           end
-          return { abbr = name }
+          -- A number per the spec (some servers send a string); "Text" if unknown
+          local kind = type(item.kind) == "number" and vim.lsp.protocol.CompletionItemKind[item.kind] or "Text"
+          if kind == "Color" then -- keep Neovim's own swatch (■ in the colour itself)
+            return { abbr = name, menu = "color" }
+          end
+          local ok, icon = pcall(MiniIcons.get, "lsp", kind)
+          return {
+            abbr = name,
+            kind = ok and icon or "",
+            kind_hlgroup = "Kind" .. kind,
+            menu = SHORT_KIND[kind] or kind:lower(),
+          }
         end,
       })
       -- The server's list only: buffer words (no kind) mixed in above it and

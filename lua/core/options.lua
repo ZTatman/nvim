@@ -60,6 +60,7 @@ o.autocomplete = true
 o.complete = "o,.^10,w^5,b^5" -- LSP (omnifunc), then buffer words; ^N = max items
 o.completeopt = "menuone,noselect,popup,fuzzy"
 o.pumheight = 12
+o.completeitemalign = "kind,abbr,menu" -- icon first, then the name, the kind word last
 -- Completion menu border + width cap. pcall: newer options, skip if unsupported
 pcall(function()
   o.pumborder = "solid" -- same card as every other float

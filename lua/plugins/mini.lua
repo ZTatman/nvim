@@ -2,7 +2,8 @@
 
 require("mini.icons").setup()
 MiniIcons.mock_nvim_web_devicons() -- serve icons to plugins expecting nvim-web-devicons
-MiniIcons.tweak_lsp_kind() -- icons in the completion menu's kind column
+-- Completion icons come from lsp/init.lua (kind icon + colour per row), not
+-- MiniIcons.tweak_lsp_kind(), which renames the LSP kinds themselves
 
 require("mini.pairs").setup() -- <CR> handling is in lsp/completion.lua
 require("mini.surround").setup() -- sa/sd/sr; t = HTML tag. :h MiniSurround

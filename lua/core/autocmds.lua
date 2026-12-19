@@ -7,7 +7,7 @@ local autocmd = vim.api.nvim_create_autocmd
 autocmd("TextYankPost", {
   group = group,
   callback = function()
-    vim.hl.on_yank { higroup = "Visual", timeout = 200 }
+    vim.hl.on_yank { higroup = "Search", timeout = 200 } -- the accent tint, like search
   end,
 })
 
@@ -60,5 +60,32 @@ autocmd("FileType", {
   pattern = { "snacks_picker_input", "snacks_input" },
   callback = function(args)
     vim.bo[args.buf].autocomplete = false
+  end,
+})
+
+-- The explorer sidebar sits beside the editor: while it (the tree or its
+-- search box) has focus, nothing dims. On WinEnter the other windows get a
+-- highlight namespace that draws NormalNC and WinBarNC as focused (per
+-- window: the global one doesn't reach the winbar), or the default one back.
+-- plugins/snacks.lua marks the explorer's windows with w:explorer.
+-- (concrete colours: links inside a namespace don't reach the global groups)
+local no_dim = vim.api.nvim_create_namespace "explorer_no_dim"
+local function fill_no_dim()
+  vim.api.nvim_set_hl(no_dim, "NormalNC", vim.api.nvim_get_hl(0, { name = "Normal", link = false }))
+  vim.api.nvim_set_hl(no_dim, "WinBarNC", vim.api.nvim_get_hl(0, { name = "WinBarPath", link = false }))
+end
+fill_no_dim()
+autocmd("User", { group = group, pattern = "PaletteChanged", callback = fill_no_dim })
+
+autocmd("WinEnter", {
+  group = group,
+  callback = function()
+    local ns = vim.w.explorer and no_dim or 0
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      if vim.api.nvim_win_get_config(win).relative == "" and not vim.w[win].explorer
+        and vim.api.nvim_get_hl_ns { winid = win } ~= ns then
+        vim.api.nvim_win_set_hl_ns(win, ns)
+      end
+    end
   end,
 })

@@ -47,3 +47,34 @@ vim.diagnostic.config {
     end,
   },
 }
+
+-- Hover cards (K) and other LSP popups: the symbol's name as a quiet title,
+-- and code blocks on the raised surface across the full width, so code reads
+-- apart from the prose around it. Wraps Neovim's own popup function.
+local open_preview = vim.lsp.util.open_floating_preview
+local code_ns = vim.api.nvim_create_namespace "core_hover_code"
+---@diagnostic disable-next-line: duplicate-set-field
+vim.lsp.util.open_floating_preview = function(contents, syntax, opts)
+  opts = opts or {}
+  if opts.focus_id == "textDocument/hover" and not opts.title then
+    local word = vim.fn.expand "<cword>"
+    if word ~= "" then
+      opts.title = " " .. word .. " "
+    end
+  end
+  local buf, win = open_preview(contents, syntax, opts)
+  if syntax == "markdown" and vim.api.nvim_buf_is_valid(buf) then
+    vim.api.nvim_buf_clear_namespace(buf, code_ns, 0, -1) -- K again reuses the window
+    local in_code = false
+    for i, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+      local fence = line:match "^%s*```"
+      if fence or in_code then
+        vim.api.nvim_buf_set_extmark(buf, code_ns, i - 1, 0, { line_hl_group = "UiCodeBlock", priority = 50 })
+      end
+      if fence then
+        in_code = not in_code
+      end
+    end
+  end
+  return buf, win
+end

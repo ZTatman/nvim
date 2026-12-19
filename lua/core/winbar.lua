@@ -1,10 +1,12 @@
 -- Breadcrumb winbar: where you are, at the top of each file window.
 --
---   lua › core › 󰢱 winbar.lua › M.render                      Saved
+--   lua › core › 󰢱 winbar.lua ● › 󰊕 M.render                   ✓ Saved
 --
--- Folders dim, file name bold, then the function/class the cursor is in
--- (from treesitter). Right side: the file's state in words. Unfocused
--- windows show the same line, all dimmed. :h 'winbar'  :h stl-%{
+-- Folders dim, file name bold (an accent dot while unsaved), then the
+-- function/class the cursor is in (from treesitter) with its kind's icon,
+-- coloured like completion. Right side: "Saved" for a moment after :w, or
+-- "Read-only". Unfocused windows show the same line, all dimmed.
+-- :h 'winbar'  :h stl-%{
 
 local M = {}
 
@@ -12,26 +14,27 @@ local SAVED_FOR_MS = 2500 -- how long "Saved" stays after :write
 local MAX_DIRS = 3 -- deeper paths start with "…"
 local SEP = " › "
 
--- Node types that name a scope worth showing, across common languages
+-- Node types that name a scope worth showing, across common languages,
+-- with the LSP kind whose icon and colour they get (core/palette.lua Kind*)
 local SCOPE_TYPES = {
-  function_declaration = true,
-  function_definition = true,
-  local_function = true,
-  method_declaration = true,
-  method_definition = true,
-  method = true,
-  arrow_function = true,
-  function_expression = true,
-  func_literal = true,
-  class_declaration = true,
-  class_definition = true,
-  class = true,
-  struct_item = true,
-  impl_item = true,
-  function_item = true,
-  mod_item = true,
-  interface_declaration = true,
-  type_alias_declaration = true,
+  function_declaration = "Function",
+  function_definition = "Function",
+  local_function = "Function",
+  method_declaration = "Method",
+  method_definition = "Method",
+  method = "Method",
+  arrow_function = "Function",
+  function_expression = "Function",
+  func_literal = "Function",
+  class_declaration = "Class",
+  class_definition = "Class",
+  class = "Class",
+  struct_item = "Struct",
+  impl_item = "Class",
+  function_item = "Function",
+  mod_item = "Module",
+  interface_declaration = "Interface",
+  type_alias_declaration = "TypeParameter",
 }
 
 -- Parents that give an anonymous function its name: `local f = function`, `foo: () =>`
@@ -87,7 +90,7 @@ end
 --- Scopes around the cursor, outermost first (at most 2).
 ---@param win integer
 ---@param buf integer
----@return string[]
+---@return {name:string, kind:string}[]
 local function scopes(win, buf)
   if not vim.treesitter.highlighter.active[buf] then
     return {}
@@ -100,10 +103,11 @@ local function scopes(win, buf)
   })
   local found = {}
   while ok and node do
-    if SCOPE_TYPES[node:type()] then
+    local kind = SCOPE_TYPES[node:type()]
+    if kind then
       local name = scope_name(node, buf)
       if name then
-        table.insert(found, 1, name)
+        table.insert(found, 1, { name = name, kind = kind })
       end
     end
     node = node:parent()
@@ -115,7 +119,7 @@ end
 local function state(buf)
   local bo = vim.bo[buf]
   if bo.modified then
-    return "Edited"
+    return "" -- shown as a dot after the file name instead
   end
   if bo.readonly or not bo.modifiable then
     return "Read-only"
@@ -153,13 +157,19 @@ function M.render()
     end
     local ok, icon, icon_hl = pcall(MiniIcons.get, "file", name)
     if ok and icon then
-      table.insert(out, active and hl(M.icon_group(icon_hl), icon .. " ") or esc(icon .. " "))
+      table.insert(out, part(M.icon_group(icon_hl), icon .. " "))
     end
     table.insert(out, part("WinBarFile", file))
   end
+  -- Unsaved: a dot beside the name, as Mac apps mark an edited document
+  if vim.bo[buf].modified then
+    table.insert(out, part("WinBarModified", " ●"))
+  end
 
   for _, scope in ipairs(scopes(win, buf)) do
-    table.insert(out, part("WinBarPath", SEP) .. part("WinBarScope", scope))
+    local ok, icon = pcall(MiniIcons.get, "lsp", scope.kind)
+    local mark = ok and icon and part(M.icon_group("Kind" .. scope.kind), icon .. " ") or ""
+    table.insert(out, part("WinBarPath", SEP) .. mark .. part("WinBarScope", scope.name))
   end
 
   -- %< truncates the path first in narrow windows; %= pushes state right
@@ -177,7 +187,7 @@ function M.icon_group(from)
   local name = "WinBarIcon_" .. from
   if not icon_groups[name] then
     local fg = vim.api.nvim_get_hl(0, { name = from, link = false }).fg
-    vim.api.nvim_set_hl(0, name, { fg = fg, bg = require("core.palette").colors.bg })
+    vim.api.nvim_set_hl(0, name, { fg = fg, bg = require("core.palette").colors.base })
     icon_groups[name] = true
   end
   return name
@@ -189,11 +199,12 @@ local function set_highlights()
     return
   end
   icon_groups = {} -- rebuilt lazily for the new theme
-  vim.api.nvim_set_hl(0, "WinBar", { fg = c.fg, bg = c.bg })
-  vim.api.nvim_set_hl(0, "WinBarNC", { fg = c.muted, bg = c.inactive or c.bg })
-  vim.api.nvim_set_hl(0, "WinBarPath", { fg = c.muted, bg = c.bg })
-  vim.api.nvim_set_hl(0, "WinBarFile", { fg = c.fg, bg = c.bg, bold = true })
-  vim.api.nvim_set_hl(0, "WinBarScope", { fg = c.accent, bg = c.bg })
+  vim.api.nvim_set_hl(0, "WinBar", { fg = c.fg, bg = c.base })
+  vim.api.nvim_set_hl(0, "WinBarNC", { fg = c.muted, bg = c.inactive or c.base })
+  vim.api.nvim_set_hl(0, "WinBarPath", { fg = c.muted, bg = c.base })
+  vim.api.nvim_set_hl(0, "WinBarFile", { fg = c.fg, bg = c.base, bold = true })
+  vim.api.nvim_set_hl(0, "WinBarScope", { fg = c.fg, bg = c.base })
+  vim.api.nvim_set_hl(0, "WinBarModified", { fg = c.accent, bg = c.base })
 end
 
 local EXPR = "%{%v:lua.require'core.winbar'.render()%}"
