@@ -83,6 +83,10 @@ map({ "n", "x" }, "<leader>go", function() Snacks.gitbrowse() end, { desc = "Ope
 -- Buffers, terminal, zen
 map("n", "<leader>x", function() Snacks.bufdelete() end, { desc = "Close buffer" })
 map({ "n", "t" }, "<C-\\>", function() Snacks.terminal() end, { desc = "Toggle terminal" })
+-- Keep Neovim's own <C-\><C-n> (leave terminal mode) and <C-\><C-o> (one
+-- normal command) working: without these, <C-\> fires the toggle at once
+map("t", "<C-\\><C-n>", "<C-\\><C-n>", { desc = "Leave terminal mode" })
+map("t", "<C-\\><C-o>", "<C-\\><C-o>", { desc = "Run one normal command" })
 map("n", "<leader>z", function() Snacks.zen() end, { desc = "Zen mode" })
 
 -- Word references (v:count1 = count typed before the key, default 1)

@@ -17,8 +17,15 @@ require("gitsigns").setup {
   signcolumn = false,
   numhl = true,
   current_line_blame = true,
-  current_line_blame_opts = { delay = 1000, ignore_whitespace = true },
-  current_line_blame_formatter = "<author>, <author_time:%R> - <summary>",
+  current_line_blame_opts = {
+    delay = 1000,
+    ignore_whitespace = true,
+    -- Blame and the diagnostic message share the end of the cursor line, lowest
+    -- priority first. Above the diagnostic's (4096) so the error stays by the code.
+    virt_text_priority = 5000,
+  },
+  -- Leading gap so blame doesn't read as part of a diagnostic message before it
+  current_line_blame_formatter = "  <author>, <author_time:%R> - <summary>",
   max_file_length = 40000,
 
   -- Runs per git-tracked buffer; keymaps are buffer-local

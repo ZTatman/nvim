@@ -55,8 +55,9 @@ init.lua
   │ 1  core.options / core.autocmds / core.ui     (no plugins needed)
   │ 2  plugins      → vim.pack.add installs + loads all 11
   │                 → plugins.colorscheme, plugins.mini, plugins.snacks ...
-  │ 3  lsp          → mason, servers, LspAttach, completion keys
-  ▼ 4  core.keymaps (last, so these win)
+  │ 3  core.winbar / core.statusline / core.command_palette  (own UI, needs snacks)
+  │ 4  lsp          → mason, servers, LspAttach, completion keys
+  ▼ 5  core.keymaps (last, so these win)
 ```
 
 **Where does a keymap live?** A plugin's keymaps live in that plugin's file. LSP keymaps live in `lsp/init.lua`. Everything else is in `core/keymaps.lua`. If you're lost, press `<leader><leader>` for the command palette (every action with its keys), `<leader>fk` to search every keymap, or press Space and wait for which-key.

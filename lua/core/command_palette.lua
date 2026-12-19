@@ -65,6 +65,10 @@ function M.keycaps(lhs)
     if close then
       local parts = vim.split(lhs:sub(i + 1, close - 1), "-", { plain = true })
       local key = table.remove(parts)
+      if key == "" and #parts > 1 then -- <C--> is Ctrl + minus, not two blank caps
+        table.remove(parts)
+        key = "-"
+      end
       for _, mod in ipairs(parts) do table.insert(caps, MODIFIERS[mod] or mod) end
       table.insert(caps, GLYPHS[key] or (#key == 1 and key:lower() or key))
       i = close + 1
@@ -111,6 +115,8 @@ end
 local function listed(lhs, desc)
   if BUILTIN[lhs] ~= nil then return BUILTIN[lhs] ~= false end
   if not desc or desc == "" or desc:sub(1, 1) == ":" or lhs:match "^<Plug>" then return false end
+  -- which-key's own prefix maps (" ", ";", "]", ...) only open its popup
+  if vim.startswith(desc, "which-key-trigger") then return false end
   local leader = vim.g.mapleader or "\\"
   return vim.startswith(lhs, leader) or vim.startswith(lhs, ";") or lhs:match "^<[CMD]%-" ~= nil
     or lhs:match "^[%[%]]" ~= nil or lhs == "<Tab>" or lhs == "<S-Tab>"
@@ -152,9 +158,10 @@ function M.items(buf)
         recent = recent[lhs],
         text = desc, -- search the visible name only, so every match can be highlighted
       }
-      -- Same action under two keys (<C-W>d and <C-W><C-D>): keep the shorter
+      -- Same action under two keys (<C-W>d and <C-W><C-D>): keep the shorter.
+      -- Equal length (␣ca vs gra) breaks on the keys, else the pick changed per run.
       local prev = seen[desc .. group]
-      if not prev or #lhs < #prev.lhs then
+      if not prev or #lhs < #prev.lhs or (#lhs == #prev.lhs and lhs < prev.lhs) then
         if prev then prev.drop = true end
         seen[desc .. group] = item
         table.insert(items, item)
@@ -229,11 +236,16 @@ local function footer()
 end
 
 function M.open()
-  local buf = vim.api.nvim_get_current_buf()
   Snacks.picker.pick {
     source = "command_palette",
     title = "Commands",
-    items = M.items(buf),
+    -- Actions run in the window we came from, as if its keys were pressed there
+    -- (by default snacks picks the last file window, so "Close buffer" in a help
+    -- split closed the file). From the explorer, another picker or a float,
+    -- snacks still falls back to the editor window: their keys are their own.
+    main = { file = false },
+    -- List the maps of the buffer the keys will run in
+    finder = function(_, ctx) return M.items(vim.api.nvim_win_get_buf(ctx.picker.main)) end,
     format = M.format,
     preview = "none",
     sort = { fields = { "score:desc", "idx" } }, -- keep our order when not searching
@@ -263,6 +275,9 @@ function M.open()
         picker:close()
         if not item then return end
         remember(item.lhs)
+        -- Back in a snacks terminal, BufEnter restarts terminal mode, which would
+        -- type the keys into the shell. Leave it first (noremap: <C-\> is mapped).
+        if vim.bo.buftype == "terminal" then vim.api.nvim_feedkeys(vim.keycode "<C-\\><C-N>", "n", false) end
         vim.api.nvim_input(item.lhs) -- run it as if typed, so mappings resolve normally
       end)
     end,

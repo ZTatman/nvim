@@ -62,15 +62,19 @@ local function derive()
     raised = M.mix(bg, fg, 0.12),
     muted = M.mix(fg, bg, 0.4),
     accent = color_of("Function", "fg") or color_of("Special", "fg") or fg,
-    -- Unfocused splits sit a shade darker, like background windows on macOS
-    inactive = theme_bg and M.mix(bg, 0x000000, dark and 0.15 or 0.04),
+    -- Unfocused splits sit a shade darker, like background windows on macOS.
+    -- Light themes only slightly: the card is darker there too, and floats
+    -- over an unfocused split must still stand out from it
+    inactive = theme_bg and M.mix(bg, 0x000000, dark and 0.15 or 0.02),
   }
 end
 
 local function apply()
   local c = derive()
   M.colors = c
-  local hl = function(name, spec) vim.api.nvim_set_hl(0, name, spec) end
+  local hl = function(name, spec)
+    vim.api.nvim_set_hl(0, name, spec)
+  end
 
   -- One material for every popup: same surface, border drawn in the
   -- surface colour, so winborder/pumborder "solid" reads as padding
@@ -91,6 +95,29 @@ local function apply()
   hl("PmenuMatchSel", { fg = c.accent, bg = c.raised, bold = true })
   -- Same match style in every picker (files, grep, palette, explorer search)
   hl("SnacksPickerMatch", { fg = c.accent, bold = true })
+
+  -- Pickers are cards too (themes often link them to Normal). The only
+  -- line inside is a hairline under the search box, never the text colour.
+  hl("SnacksPicker", { fg = c.fg, bg = c.card })
+  hl("SnacksPickerBorder", { fg = c.card, bg = c.card })
+  hl("SnacksPickerInputBorder", { fg = c.raised, bg = c.card })
+
+  -- which-key: the same borderless card. Keys keep the accent; names read
+  -- as plain text; groups and separators step back to grey.
+  hl("WhichKeyNormal", { fg = c.fg, bg = c.card })
+  hl("WhichKeyBorder", { fg = c.card, bg = c.card })
+  hl("WhichKeyTitle", { fg = c.fg, bg = c.card, bold = true })
+  hl("WhichKey", { fg = c.accent })
+  hl("WhichKeyDesc", { fg = c.fg })
+  hl("WhichKeyGroup", { fg = c.muted })
+  hl("WhichKeySeparator", { fg = c.muted })
+  hl("WhichKeyValue", { fg = c.muted })
+
+  -- Search: matches in the buffer use the same accent as matches everywhere
+  -- else. A faint tint for all of them, the solid accent for the current one.
+  hl("Search", { bg = M.mix(c.bg, c.accent, 0.22) })
+  hl("CurSearch", { fg = c.bg, bg = c.accent, bold = true })
+  hl("IncSearch", { link = "CurSearch" })
   hl("PmenuSbar", { bg = c.card })
   hl("PmenuThumb", { bg = c.raised })
 
@@ -119,9 +146,15 @@ local function apply()
 end
 
 function M.setup()
-  vim.api.nvim_create_autocmd("ColorScheme", {
-    group = vim.api.nvim_create_augroup("core_palette", { clear = true }),
-    callback = apply,
+  local group = vim.api.nvim_create_augroup("core_palette", { clear = true })
+  vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = apply })
+  -- :set background can reset colours without firing ColorScheme (a theme
+  -- that only has a dark style falls back to Neovim's defaults), which would
+  -- leave our groups from the old theme. Re-read once the change settles.
+  vim.api.nvim_create_autocmd("OptionSet", {
+    group = group,
+    pattern = "background",
+    callback = vim.schedule_wrap(apply),
   })
   if vim.g.colors_name then
     apply() -- a theme was already loaded before setup

@@ -1,26 +1,26 @@
--- Quiet statusline: you only read it when you need to.
+-- Spotlight statusline: grey text at rest, a pill only for what's happening.
 --
---   Normal:                                       3/12   main  ● 2  ● 1   41:3
---   Insert:  INSERT                                       main  ● 2  ● 1   41:9
+--   Rest:                                            main   ● 2  ● 1   41:3
+--   Busy:   insert   ● rec @q           3/12   lua_ls ⠹    main   ● 2   41:9
 --
--- Same background as the editor, everything grey. The mode shows only when
--- you leave Normal mode, as a small tinted pill. A spinner appears while a
--- language server is busy; the search match count while a search is lit
--- (cmdheight=0 hides Neovim's own). :h 'statusline'
+-- Same background as the editor, so the bar itself disappears. Pills mean
+-- "now": the mode outside Normal, a macro recording, a lit search (its match
+-- count; cmdheight=0 hides Neovim's own), a busy language server. Everything
+-- else stays plain grey. Pill ends are Nerd Font half circles. :h 'statusline'
 
 local M = {}
 
 local MODES = {
-  i = { "INSERT", "Insert" },
-  v = { "VISUAL", "Visual" },
-  V = { "V-LINE", "Visual" },
-  ["\22"] = { "V-BLOCK", "Visual" }, -- <C-v>
-  s = { "SELECT", "Visual" },
-  S = { "S-LINE", "Visual" },
-  ["\19"] = { "S-BLOCK", "Visual" }, -- <C-s>
-  R = { "REPLACE", "Replace" },
-  c = { "COMMAND", "Command" },
-  t = { "TERMINAL", "Terminal" },
+  i = { "insert", "Insert" },
+  v = { "visual", "Visual" },
+  V = { "v-line", "Visual" },
+  ["\22"] = { "v-block", "Visual" }, -- <C-v>
+  s = { "select", "Visual" },
+  S = { "s-line", "Visual" },
+  ["\19"] = { "s-block", "Visual" }, -- <C-s>
+  R = { "replace", "Replace" },
+  c = { "command", "Command" },
+  t = { "terminal", "Terminal" },
 }
 
 local SPINNER = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
@@ -36,6 +36,16 @@ local function hl(group, text)
   return "%#" .. group .. "#" .. esc(text)
 end
 
+local CAP_L, CAP_R = "\u{e0b6}", "\u{e0b4}" --  
+
+--- Text on a rounded pill; each kind has a body group and a cap group
+---@param kind string
+---@param text string
+local function pill(kind, text)
+  local cap = "StlPill" .. kind .. "Cap"
+  return hl(cap, CAP_L) .. hl("StlPill" .. kind, text) .. hl(cap, CAP_R)
+end
+
 -- LSP progress: work in flight per client, and a spinner frame -----------
 
 ---@type table<string, {client: integer, at: integer}>
@@ -46,9 +56,10 @@ local timer ---@type uv.uv_timer_t?
 local function any_busy()
   local now = vim.uv.now()
   for key, work in pairs(busy) do
-    if now - work.at > 60000 then
+    -- Server never sent "end", or quit without an LspDetach (no buffers)
+    if now - work.at > 60000 or not vim.lsp.get_client_by_id(work.client) then
       busy[key] = nil
-    end -- server never sent "end"
+    end
   end
   return next(busy) ~= nil
 end
@@ -83,7 +94,12 @@ local function mode()
   if not m then
     return ""
   end -- Normal (and operator-pending): nothing
-  return hl("StlMode" .. m[2], " " .. m[1] .. " ") .. hl("StatusLine", "  ")
+  return pill("Mode" .. m[2], m[1])
+end
+
+local function recording()
+  local reg = vim.fn.reg_recording()
+  return reg ~= "" and pill("Rec", "● rec @" .. reg) or ""
 end
 
 local function search()
@@ -94,6 +110,9 @@ local function search()
   if not ok or not s.total or s.total == 0 then
     return ""
   end
+  if s.incomplete == 1 then
+    return "?/??" -- timed out: the partial numbers would be wrong (Neovim shows the same)
+  end
   local total = s.incomplete == 2 and ">" .. s.maxcount or tostring(s.total)
   return s.current .. "/" .. total
 end
@@ -102,11 +121,12 @@ local function diagnostics()
   local counts = vim.diagnostic.count(0)
   local S = vim.diagnostic.severity
   local out = {}
+  -- Coloured dot, grey count: the colour says which, the number stays quiet
   if (counts[S.ERROR] or 0) > 0 then
-    table.insert(out, hl("StlError", "● " .. counts[S.ERROR]))
+    table.insert(out, hl("StlError", "●") .. hl("StatusLine", " " .. counts[S.ERROR]))
   end
   if (counts[S.WARN] or 0) > 0 then
-    table.insert(out, hl("StlWarn", "● " .. counts[S.WARN]))
+    table.insert(out, hl("StlWarn", "●") .. hl("StatusLine", " " .. counts[S.WARN]))
   end
   return table.concat(out, hl("StatusLine", "  "))
 end
@@ -116,20 +136,30 @@ local function branch()
   return (head and head ~= "") and (" " .. head) or ""
 end
 
-function M.render()
-  local right = {}
-  for _, piece in ipairs {
-    hl("StatusLine", search()),
-    hl("StatusLine", lsp_status()),
-    hl("StatusLine", branch()),
-    diagnostics(),
-    "%#StatusLine#%l:%v", -- line:screen column; raw items, not escaped text
-  } do
-    if piece:gsub("%%#%w+#", "") ~= "" then
-      table.insert(right, piece)
+--- Non-empty pieces joined by a gap
+---@param pieces string[]
+---@param gap string
+local function join(pieces, gap)
+  local out = {}
+  for _, piece in ipairs(pieces) do
+    if piece ~= "" then
+      table.insert(out, piece)
     end
   end
-  return " " .. mode() .. "%=" .. table.concat(right, hl("StatusLine", "   ")) .. " "
+  return table.concat(out, hl("StatusLine", gap))
+end
+
+function M.render()
+  local count, work = search(), lsp_status()
+  local left = join({ mode(), recording() }, " ")
+  local right = join({
+    count ~= "" and pill("Search", count) or "",
+    work ~= "" and pill("Lsp", work) or "",
+    branch() ~= "" and hl("StatusLine", branch()) or "",
+    diagnostics(),
+    "%#StatusLine#%l:%v", -- line:screen column; raw items, not escaped text
+  }, "   ")
+  return hl("StatusLine", " ") .. left .. "%=" .. right .. hl("StatusLine", " ")
 end
 
 -- Highlights from the palette --------------------------------------------
@@ -148,17 +178,31 @@ local function set_highlights()
   vim.api.nvim_set_hl(0, "StlError", { fg = fg_of("DiagnosticError", c.fg), bg = c.bg })
   vim.api.nvim_set_hl(0, "StlWarn", { fg = fg_of("DiagnosticWarn", c.fg), bg = c.bg })
 
-  -- Mode pills: the mode's colour as text on a faint tint of itself
-  local pills = {
-    Insert = fg_of("DiagnosticOk", c.accent),
-    Visual = fg_of("Keyword", c.accent),
-    Replace = fg_of("DiagnosticError", c.accent),
-    Command = fg_of("DiagnosticWarn", c.accent),
-    Terminal = fg_of("DiagnosticInfo", c.accent),
-  }
-  for name, color in pairs(pills) do
-    vim.api.nvim_set_hl(0, "StlMode" .. name, { fg = color, bg = P.mix(c.bg, color, 0.2), bold = true })
+  ---@param kind string
+  ---@param fg integer
+  ---@param bg integer
+  local function set_pill(kind, fg, bg)
+    vim.api.nvim_set_hl(0, "StlPill" .. kind, { fg = fg, bg = bg })
+    vim.api.nvim_set_hl(0, "StlPill" .. kind .. "Cap", { fg = bg, bg = c.bg })
   end
+
+  -- Mode and recording: the colour as text on a faint tint of itself
+  local error = fg_of("DiagnosticError", c.accent)
+  local tinted = {
+    ModeInsert = fg_of("DiagnosticOk", c.accent),
+    ModeVisual = fg_of("Keyword", c.accent),
+    ModeReplace = error,
+    ModeCommand = fg_of("DiagnosticWarn", c.accent),
+    ModeTerminal = fg_of("DiagnosticInfo", c.accent),
+    Rec = error,
+  }
+  for kind, color in pairs(tinted) do
+    set_pill(kind, color, P.mix(c.bg, color, 0.2))
+  end
+  -- Search is what you're looking at: raised, in the match colour.
+  -- A busy server is background news: a plain card, grey text.
+  set_pill("Search", c.accent, c.raised)
+  set_pill("Lsp", c.muted, c.card)
 end
 
 function M.setup()
@@ -175,7 +219,8 @@ function M.setup()
     group = group,
     callback = function(ev)
       local value = ev.data.params.value
-      if type(value) ~= "table" then
+      -- No kind: partial results, not work progress, and they never "end"
+      if type(value) ~= "table" or not value.kind then
         return
       end
       local key = ev.data.client_id .. ":" .. tostring(ev.data.params.token)
@@ -196,14 +241,17 @@ function M.setup()
     group = group,
     callback = function(ev)
       for key, work in pairs(busy) do
-        if work.client == ev.data.client_d then
+        if work.client == ev.data.client_id then
           busy[key] = nil
         end
       end
     end,
   })
 
-  vim.api.nvim_create_autocmd({ "ModeChanged", "DiagnosticChanged", "BufEnter" }, { group = group, callback = redraw })
+  vim.api.nvim_create_autocmd(
+    { "ModeChanged", "DiagnosticChanged", "BufEnter", "RecordingEnter", "RecordingLeave" },
+    { group = group, callback = redraw }
+  )
   vim.api.nvim_create_autocmd("User", { group = group, pattern = "GitSignsUpdate", callback = redraw })
   vim.api.nvim_create_autocmd("User", { group = group, pattern = "PaletteChanged", callback = set_highlights })
 

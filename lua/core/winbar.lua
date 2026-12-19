@@ -69,6 +69,9 @@ local function scope_name(node, buf)
       field = parent and NAMING_PARENTS[parent:type()]
     end
     name = field and parent:field(field)[1]
+    if not name and parent and parent:type() == "assignment_statement" then
+      name = parent:named_child(0) -- Lua keeps the targets in an unnamed variable_list
+    end
     if name and name:type() == "variable_list" then
       name = name:named_child(0)
     end
@@ -77,7 +80,8 @@ local function scope_name(node, buf)
     return nil
   end
   local text = vim.treesitter.get_node_text(name, buf):gsub("%s+", " ")
-  return #text > 40 and text:sub(1, 39) .. "…" or text
+  -- Count characters, not bytes, so a cut never splits a multibyte letter
+  return vim.fn.strchars(text) > 40 and vim.fn.strcharpart(text, 0, 39) .. "…" or text
 end
 
 --- Scopes around the cursor, outermost first (at most 2).
@@ -140,7 +144,7 @@ function M.render()
   else
     local rel = vim.fn.fnamemodify(name, ":~:.")
     local dirs = vim.split(rel, "/", { trimempty = true })
-    local file = table.remove(dirs)
+    local file = table.remove(dirs) or rel -- "/" or "cwd/" leave no parts
     if #dirs > MAX_DIRS then
       dirs = vim.list_extend({ "…" }, vim.list_slice(dirs, #dirs - MAX_DIRS + 1))
     end
@@ -160,7 +164,9 @@ function M.render()
 
   -- %< truncates the path first in narrow windows; %= pushes state right
   table.insert(out, 2, "%<")
-  table.insert(out, "%=" .. part("WinBarPath", state(buf)) .. " ")
+  -- Leading space keeps the state off the file name once %< has truncated
+  local s = state(buf)
+  table.insert(out, "%=" .. part("WinBarPath", s ~= "" and " " .. s or s) .. " ")
   return table.concat(out)
 end
 
@@ -215,6 +221,17 @@ function M.setup()
     group = group,
     callback = function(args)
       for _, win in ipairs(vim.fn.win_findbuf(args.buf)) do
+        update(win)
+      end
+    end,
+  })
+
+  -- `:vnew | setlocal buftype=nofile` turns a shown buffer into a scratch one
+  vim.api.nvim_create_autocmd("OptionSet", {
+    group = group,
+    pattern = "buftype",
+    callback = function()
+      for _, win in ipairs(vim.fn.win_findbuf(vim.api.nvim_get_current_buf())) do
         update(win)
       end
     end,

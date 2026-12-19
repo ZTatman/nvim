@@ -28,6 +28,12 @@ autocmd("InsertLeave", {
 autocmd("BufReadPost", {
   group = group,
   callback = function(args)
+    -- Not in commit/rebase messages: same file name every time, new text.
+    -- 'filetype' isn't set yet here (detection runs after us), so ask directly.
+    local ft = vim.filetype.match { buf = args.buf } or ""
+    if ft:match "commit" or ft:match "rebase" then
+      return
+    end
     local mark = vim.api.nvim_buf_get_mark(args.buf, '"')
     if mark[1] > 0 and mark[1] <= vim.api.nvim_buf_line_count(args.buf) then
       pcall(vim.api.nvim_win_set_cursor, 0, mark)
@@ -35,9 +41,8 @@ autocmd("BufReadPost", {
   end,
 })
 
--- With cmdheight=0 the "recording @q" hint is hidden; show the cmdline while recording
-autocmd("RecordingEnter", { group = group, command = "set cmdheight=1" })
-autocmd("RecordingLeave", { group = group, command = "set cmdheight=0" })
+-- Macro recording shows as a pill in the statusline (core/statusline.lua),
+-- so cmdheight stays 0 and the screen doesn't jump a line while recording
 
 -- Terminals: no line numbers, start in insert mode
 autocmd("TermOpen", {
