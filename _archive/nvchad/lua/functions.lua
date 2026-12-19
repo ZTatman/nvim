@@ -16,9 +16,9 @@ function M.execute_horizontal_terminal(cmd)
     },
     on_open = function(term)
       -- Set better terminal UI
-      vim.api.nvim_win_set_option(term.window, 'winhl', 'Normal:Normal')
-      vim.api.nvim_win_set_option(term.window, 'signcolumn', 'no')
-      vim.api.nvim_win_set_option(term.window, 'foldcolumn', '0')
+      vim.api.nvim_set_option_value("winhl", "Normal:Normal", { win = term.window })
+      vim.api.nvim_set_option_value("signcolumn", "no", { win = term.window })
+      vim.api.nvim_set_option_value("foldcolumn", "0", { win = term.window })
     end,
     close_on_exit = false,
   })
@@ -37,9 +37,9 @@ function M.toggle_terminal(direction, size)
       dir = vim.fn.getcwd(),
       close_on_exit = false,
       on_open = function(term)
-        vim.api.nvim_win_set_option(term.window, 'winhl', 'Normal:Normal')
-        vim.api.nvim_win_set_option(term.window, 'signcolumn', 'no')
-        vim.api.nvim_win_set_option(term.window, 'foldcolumn', '0')
+        vim.api.nvim_set_option_value("winhl", "Normal:Normal", { win = term.window })
+        vim.api.nvim_set_option_value("signcolumn", "no", { win = term.window })
+        vim.api.nvim_set_option_value("foldcolumn", "0", { win = term.window })
       end,
     }
 
@@ -74,7 +74,7 @@ end
 
 -- Function to safely execute commands with error handling
 function M.safe_execute(cmd, error_msg)
-  local success, result = pcall(vim.cmd, cmd)
+  local success = pcall(vim.cmd, cmd)
   if not success then
     M.notify(
       (error_msg or "Error executing command: ") .. cmd,

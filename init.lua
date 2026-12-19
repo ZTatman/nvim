@@ -1,41 +1,14 @@
-vim.g.base46_cache = vim.fn.stdpath "data" .. "/base46/"
-vim.g.mapleader = " "
+-- Entry point: only sets load order. See README.md for the layout.
+-- `require "core.options"` loads lua/core/options.lua (:h lua-module-load)
 
--- Enable Lua bytecode caching for faster startup (Neovim 0.9+)
-vim.loader.enable()
+vim.g.mapleader = " " -- must be set before any <leader> keymap
+vim.g.maplocalleader = " "
 
--- bootstrap lazy and all plugins
-local lazypath = vim.fn.stdpath "data" .. "/lazy/lazy.nvim"
+vim.loader.enable() -- cache compiled Lua for faster startup
 
-if not vim.uv.fs_stat(lazypath) then
-  local repo = "https://github.com/folke/lazy.nvim.git"
-  vim.fn.system { "git", "clone", "--filter=blob:none", repo, "--branch=stable", lazypath }
-end
-
-vim.opt.rtp:prepend(lazypath)
-
-local lazy_config = require "configs.lazy"
-
--- load plugins
-require("lazy").setup({
-  {
-    "NvChad/NvChad",
-    lazy = false,
-    branch = "v2.5",
-    import = "nvchad.plugins",
-  },
-
-  { import = "plugins" },
-}, lazy_config)
-
--- load theme
-dofile(vim.g.base46_cache .. "defaults")
-dofile(vim.g.base46_cache .. "statusline")
-
-require "options"
-require "nvchad.autocmds"
-require "autocmds" -- Load your custom autocommands
-
-vim.schedule(function()
-  require "mappings"
-end)
+require "core.options"
+require "core.autocmds"
+require "core.ui"
+require "plugins" -- installs + sets up plugins (vim.pack)
+require "lsp" -- needs mason and nvim-lspconfig from above
+require "core.keymaps" -- last, so these win

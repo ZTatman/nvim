@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/direction.html"
+        ],
+        "createdAt": "2026-12-19T19:20:45.557Z",
+        "reason": "Claude's triage: editor mockups intentionally render code rows flush against cursorline/selection backgrounds, as a real editor does"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "design/direction.html"
+        ],
+        "createdAt": "2026-12-19T19:20:45.579Z",
+        "reason": "Claude's triage: floating popups drawn over editor mockups are the subject being illustrated"
+      }
+    ]
+  }
+}

@@ -6,13 +6,13 @@
 local M = {}
 
 M.base46 = {
-  theme = "material-darker", -- default theme
+  theme = "vscode_dark", -- default theme
   hl_add = {},
   hl_override = {},
   integrations = {},
   changed_themes = {},
   transparency = false,
-  theme_toggle = { "material-darker", "one_light" },
+  theme_toggle = { "vscode_dark", "one_light" },
 }
 
 -- M.mason = {
@@ -40,10 +40,21 @@ M.ui = {
   which_key = {
     enable = true,
   },
-  cheatsheet = {
-    theme = "grid", -- The only documented option for cheatsheet
-  },
   -- lsp = { signature = true },
+}
+
+M.cheatsheet = {
+  theme = "simple",
+}
+
+M.lsp = {
+  signature = true,
+}
+
+M.colorify = {
+  enabled = true,
+  mode = "virtual", -- fg, bg, virtual
+  virt_text = "󱓻 ",
 }
 
 return M
