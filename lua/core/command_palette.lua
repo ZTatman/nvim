@@ -48,9 +48,12 @@ local SECTION_ICONS = {
   ["General"] = "󰘳", -- command
 }
 
+M.section_icons = SECTION_ICONS -- (the shortcut sheet uses them too)
+
 -- Shortcut glyphs for keycaps
 local GLYPHS = {
-  [" "] = "spc", Space = "spc", -- "␣" sat low and read as an underscore Tab = "⇥", CR = "↵", Enter = "↵", Esc = "esc",
+  [" "] = "spc", Space = "spc", -- "␣" sat low and read as an underscore
+  Tab = "⇥", CR = "↵", Enter = "↵", Esc = "esc",
   BS = "⌫", Bslash = "\\", lt = "<", Up = "↑", Down = "↓", Left = "←", Right = "→",
 }
 local MODIFIERS = { C = "⌃", S = "⇧", M = "⌥", A = "⌥", D = "⌘" }

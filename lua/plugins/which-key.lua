@@ -14,7 +14,4 @@ wk.setup {
 
 -- Group names for prefixes (shared with the command palette)
 wk.add(vim.deepcopy(require "core.keygroups")) -- copy: which-key may modify specs
-
-vim.keymap.set("n", "<leader>?", function()
-  wk.show { global = false }
-end, { desc = "Buffer keymaps" })
+-- <leader>? is the shortcut sheet (core/shortcuts.lua)
