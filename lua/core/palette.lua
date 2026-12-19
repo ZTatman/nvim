@@ -1,5 +1,5 @@
 -- Design tokens derived from whatever colorscheme is active. :h nvim_get_hl()
--- Every UI piece (floats, menus, splits, and later winbar/statusline) reads
+-- Every UI piece (floats, menus, splits, winbar, statusline) reads
 -- these, so any theme keeps the same calm structure. Re-runs on :colorscheme.
 --
 --   bg      surface 0  the editor background

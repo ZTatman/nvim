@@ -86,7 +86,7 @@ init.lua
 | indent-blankline | snacks indent |
 | toggleterm.nvim | snacks terminal (`<C-\>`) |
 | nvim-autopairs, nvim-web-devicons | mini.pairs, mini.icons |
-| NvChad statusline/tabline/colorify | mini.statusline, a breadcrumb winbar (`core/winbar.lua`), LSP document colors |
+| NvChad statusline/tabline/colorify | own statusline and breadcrumb winbar (`core/statusline.lua`, `core/winbar.lua`), LSP document colors |
 | NvChad + base46 + ui + volt + menu + minty | gone; theme is vscode.nvim |
 
 Still plugins, because nothing built in does the job: snacks, mini, which-key, nvim-treesitter (parser installer), nvim-lspconfig (server defaults), mason, conform, gitsigns, treesj, live-preview, vscode.nvim.

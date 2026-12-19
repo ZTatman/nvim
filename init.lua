@@ -11,5 +11,6 @@ require "core.autocmds"
 require "core.ui"
 require "plugins" -- installs + sets up plugins (vim.pack)
 require("core.winbar").setup() -- breadcrumbs; needs mini.icons from plugins
+require("core.statusline").setup()
 require "lsp" -- needs mason and nvim-lspconfig from above
 require "core.keymaps" -- last, so these win
