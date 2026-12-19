@@ -21,7 +21,8 @@ vim.api.nvim_create_autocmd("PackChanged", {
 })
 
 vim.pack.add {
-  gh "Mofiqul/vscode.nvim", -- colorscheme
+  gh "Mofiqul/vscode.nvim", -- colorscheme (default)
+  gh "Yazeed1s/minimal.nvim", -- colorschemes: minimal, minimal-base16
   gh "nvim-mini/mini.nvim", -- icons, pairs, surround, textobjects
   gh "folke/snacks.nvim", -- picker, explorer, notifier, dashboard, lazygit, indent
   gh "folke/which-key.nvim",

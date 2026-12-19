@@ -105,7 +105,7 @@ map("n", "<leader>fk", function() Snacks.picker.keymaps() end, { desc = "Keymaps
 map("n", "<leader>fh", function() Snacks.picker.help() end, { desc = "Help pages" })
 map("n", "<leader>fr", function() Snacks.picker.resume() end, { desc = "Resume picker" })
 map("n", "<leader>fc", function() Snacks.picker.files { cwd = vim.fn.stdpath "config" } end, { desc = "Config files" })
-map("n", "<leader>th", function() Snacks.picker.colorschemes() end, { desc = "Colorschemes" })
+map("n", "<leader>th", function() Snacks.picker.colorschemes { title = "Themes" } end, { desc = "Change theme" })
 
 -- History
 map("n", "<leader>hh", function() Snacks.picker.command_history() end, { desc = "Command history" })
