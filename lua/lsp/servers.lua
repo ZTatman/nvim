@@ -14,6 +14,24 @@ M.servers = {
     settings = { workingDirectory = { mode = "auto" } },
   },
   pyright = {
+    -- Use the project's own Python, so its packages (Django, ...) resolve.
+    -- Pyright doesn't look for a virtualenv by itself the way VS Code does:
+    -- take .venv (uv's default) or venv in the project root, else an activated
+    -- one ($VIRTUAL_ENV). The project's own comes first, so a venv left active
+    -- from another project can't win.
+    on_init = function(client)
+      local root = client.root_dir or vim.fn.getcwd()
+      local venvs = { vim.fs.joinpath(root, ".venv"), vim.fs.joinpath(root, "venv") }
+      if vim.env.VIRTUAL_ENV then table.insert(venvs, vim.env.VIRTUAL_ENV) end
+      for _, venv in ipairs(venvs) do
+        local python = vim.fs.joinpath(venv, "bin", "python")
+        if vim.fn.executable(python) == 1 then
+          client.settings.python.pythonPath = python
+          client:notify("workspace/didChangeConfiguration", { settings = nil })
+          return
+        end
+      end
+    end,
     settings = {
       python = {
         analysis = {
