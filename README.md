@@ -1,8 +1,8 @@
 # Neovim config (0.13, vim.pack)
 
-A lean config built on Neovim's own features: the built-in plugin manager (`vim.pack`), LSP client, completion, multicursor, commenting, and message UI. The plugin count dropped from 38 under NvChad to 11.
+A lean config built on Neovim's own features: the built-in plugin manager (`vim.pack`), LSP client, completion, multicursor, commenting, and message UI. The plugin count dropped from 38 under NvChad to 12.
 
-The old NvChad setup is kept in `_archive/nvchad/` until you're happy with this one.
+The old NvChad setup is in git history: `git show 3e84bab:_archive/nvchad/init.lua`.
 
 ## First run
 
@@ -88,9 +88,9 @@ init.lua
 | toggleterm.nvim | snacks terminal (`<C-\>`) |
 | nvim-autopairs, nvim-web-devicons | mini.pairs, mini.icons |
 | NvChad statusline/tabline/colorify | own statusline and breadcrumb winbar (`core/statusline.lua`, `core/winbar.lua`), LSP document colors |
-| NvChad + base46 + ui + volt + menu + minty | gone; theme is vscode.nvim |
+| NvChad + base46 + ui + volt + menu + minty | gone; themes are vscode.nvim and minimal.nvim |
 
-Still plugins, because nothing built in does the job: snacks, mini, which-key, nvim-treesitter (parser installer), nvim-lspconfig (server defaults), mason, conform, gitsigns, treesj, live-preview, vscode.nvim.
+Still plugins, because nothing built in does the job: snacks, mini, which-key, nvim-treesitter (parser installer), nvim-lspconfig (server defaults), mason, conform, gitsigns, treesj, live-preview, vscode.nvim, minimal.nvim.
 
 ## Keymap cheat sheet
 
